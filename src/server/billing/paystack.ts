@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
-import { BITSEO_NAIRA_TOPUPS, getNairaPlan } from "@/shared/naira-plans";
+import { findCatalogPlan, getLiveNairaCatalog } from "./plan-catalog";
 import {
   createDbPaystackBillingStore,
   type PaystackBillingStore,
@@ -87,6 +87,59 @@ const paystackWebhookEventSchema = z.object({
 
 export type PaystackWebhookEvent = z.infer<typeof paystackWebhookEventSchema>;
 
+async function handleChargeSuccess(
+  data: NonNullable<PaystackWebhookEvent["data"]>,
+  eventId: string,
+  store: PaystackBillingStore,
+  now: Date,
+): Promise<void> {
+  const orgId = data.metadata?.organizationId;
+  if (!orgId) return;
+  const currency = (data.currency ?? "").trim().toUpperCase();
+  if (currency !== "NGN") return;
+  const amountKobo =
+    typeof data.amount === "number" && Number.isFinite(data.amount)
+      ? Math.floor(data.amount)
+      : 0;
+  if (amountKobo <= 0) return;
+
+  const externalRef = data.reference ?? eventId;
+  const catalog = await getLiveNairaCatalog();
+  if (data.metadata?.type === "topup") {
+    const matchedPack = catalog.topups.find(
+      (pack) => pack.priceNgn * 100 === amountKobo,
+    );
+    const credits = matchedPack?.credits ?? 0;
+    if (credits > 0) {
+      await store.grantTopUp({
+        organizationId: orgId,
+        credits,
+        externalRef,
+        amountKobo,
+        idempotencyKey: `paystack:${eventId}`,
+      });
+    }
+    return;
+  }
+
+  const plan = findCatalogPlan(catalog, data.metadata?.planId ?? "starter");
+  if (!plan) return;
+  const planPriceKobo = plan.priceNgn * 100;
+  if (planPriceKobo <= 0 || amountKobo < planPriceKobo) return;
+
+  const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
+  await store.activateSubscription({
+    organizationId: orgId,
+    planId: plan.id,
+    monthlyCredits: plan.monthlyCredits,
+    externalRef,
+    amountKobo,
+    customerCode: data.customer?.customer_code,
+    periodEndIso: data.next_payment_date ?? periodEnd.toISOString(),
+    idempotencyKey: `paystack:${eventId}`,
+  });
+}
+
 export async function processPaystackWebhookEvent(
   payload: PaystackWebhookEvent,
   store: PaystackBillingStore,
@@ -108,45 +161,7 @@ export async function processPaystackWebhookEvent(
   const orgId = data.metadata?.organizationId;
   switch (payload.event) {
     case "charge.success": {
-      if (!orgId) break;
-      const currency = (data.currency ?? "").trim().toUpperCase();
-      if (currency !== "NGN") break;
-      const amountKobo =
-        typeof data.amount === "number" && Number.isFinite(data.amount)
-          ? Math.floor(data.amount)
-          : 0;
-      if (amountKobo <= 0) break;
-      const externalRef = data.reference ?? eventId;
-      if (data.metadata?.type === "topup") {
-        // Derive credits strictly from verified paid kobo amount — never trust metadata.credits.
-        const matchedPack = BITSEO_NAIRA_TOPUPS.find(
-          (pack) => pack.priceKobo === amountKobo,
-        );
-        const credits = matchedPack?.credits ?? 0;
-        if (credits > 0) {
-          await store.grantTopUp({
-            organizationId: orgId,
-            credits,
-            externalRef,
-            amountKobo,
-            idempotencyKey: `paystack:${eventId}`,
-          });
-        }
-      } else {
-        const plan = getNairaPlan(data.metadata?.planId ?? "starter");
-        if (plan.priceKobo <= 0 || amountKobo < plan.priceKobo) break;
-        const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
-        await store.activateSubscription({
-          organizationId: orgId,
-          planId: plan.id,
-          monthlyCredits: plan.monthlyCredits,
-          externalRef,
-          amountKobo,
-          customerCode: data.customer?.customer_code,
-          periodEndIso: data.next_payment_date ?? periodEnd.toISOString(),
-          idempotencyKey: `paystack:${eventId}`,
-        });
-      }
+      await handleChargeSuccess(data, eventId, store, now);
       break;
     }
 

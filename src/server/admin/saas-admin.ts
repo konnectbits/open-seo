@@ -10,9 +10,14 @@ import {
 } from "@/db/schema";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import {
+  getLiveNairaCatalog,
+  saveLiveNairaCatalog,
+} from "@/server/billing/plan-catalog";
+import {
   DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
   DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
 } from "@/server/billing/spend-caps";
+import { nairaPlanCatalogSchema } from "@/shared/plan-catalog-schema";
 import { canStoreApiKeys } from "@/server/lib/apiKeyEncryption";
 import {
   DEFAULT_COMPLIANCE_FLAGS,
@@ -85,6 +90,10 @@ const adminActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("apply_hybridapi_bootstrap_preset"),
   }),
+  z.object({
+    action: z.literal("save_plan_catalog"),
+    catalog: nairaPlanCatalogSchema,
+  }),
 ]);
 
 async function requireAdmin(request: Request) {
@@ -114,8 +123,10 @@ export async function handleSaasAdminRequest(
     const settings = allSettings.filter(
       (row) => !isPlatformSecretSettingKey(row.key),
     );
-    const { canStoreSecrets, credentials } =
-      await listPlatformCredentialStatuses(allSettings);
+    const [{ canStoreSecrets, credentials }, catalog] = await Promise.all([
+      listPlatformCredentialStatuses(allSettings),
+      getLiveNairaCatalog(),
+    ]);
 
     return Response.json({
       brand: BRAND,
@@ -126,6 +137,7 @@ export async function handleSaasAdminRequest(
       },
       canStoreSecrets,
       credentials,
+      catalog,
       wallets,
       subscriptions,
       rules,
@@ -329,6 +341,11 @@ export async function handleSaasAdminRequest(
             updatedAt: nowIso,
           },
         });
+      break;
+    }
+
+    case "save_plan_catalog": {
+      await saveLiveNairaCatalog(body.catalog, admin.userEmail);
       break;
     }
   }

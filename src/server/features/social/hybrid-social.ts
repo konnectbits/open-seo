@@ -1,6 +1,10 @@
 import { eq } from "drizzle-orm";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import {
+  findCatalogPlan,
+  getLiveNairaCatalog,
+} from "@/server/billing/plan-catalog";
+import {
   DEFAULT_COMPLIANCE_FLAGS,
   isPlatformAdminEmail,
 } from "@/server/lib/compliance";
@@ -111,17 +115,26 @@ export async function executeSocialQuery(
           "HybridAPI Maps & Web Inspector is currently paused by the platform administrator.",
       };
     }
-    const allowedPlans = isSocial
-      ? SOCIAL_ALLOWED_PLANS
-      : STARTER_ALLOWED_PLANS;
-    if (!allowedPlans.has(actor.planId)) {
+    const catalog = await getLiveNairaCatalog();
+    const orgPlan = findCatalogPlan(catalog, actor.planId);
+    const requiredFeature = isSocial
+      ? "social_apis"
+      : input.platform === "maps"
+        ? "google_maps"
+        : "web_inspector";
+    const allowedByCatalog = orgPlan
+      ? orgPlan.features.includes(requiredFeature)
+      : (isSocial ? SOCIAL_ALLOWED_PLANS : STARTER_ALLOWED_PLANS).has(
+          actor.planId,
+        );
+    if (!allowedByCatalog) {
       return {
         ok: false,
         status: 402,
         code: "PLAN_UPGRADE_REQUIRED",
         error: isSocial
-          ? "Social Intelligence (Instagram, TikTok, X, YouTube) is available on Pro and Agency plans. Upgrade in Billing to unlock."
-          : "Google Maps & Web Inspector require a Starter, Pro, or Agency plan. Upgrade in Billing to unlock.",
+          ? "Social Intelligence (Instagram, TikTok, X, YouTube) is not included in your current plan. Upgrade in Billing to unlock."
+          : "Google Maps & Web Inspector are not included in your current plan. Upgrade in Billing to unlock.",
       };
     }
   }

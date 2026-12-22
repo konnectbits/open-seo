@@ -1,3 +1,5 @@
+import type { NairaPlanCatalog } from "@/shared/plan-catalog-schema";
+
 export interface AdminWallet {
   organizationId: string;
   usageCredits: number;
@@ -53,6 +55,7 @@ export interface AdminOverviewResponse {
   };
   canStoreSecrets: boolean;
   credentials: AdminCredentialStatus[];
+  catalog: NairaPlanCatalog;
   wallets: AdminWallet[];
   subscriptions: AdminSubscription[];
   rules: AdminRoutingRule[];

@@ -14,6 +14,7 @@ import {
   readSettingNumber,
 } from "./adminApi";
 import { AdminCredentialsSection } from "./AdminCredentialsSection";
+import { AdminPlansSection } from "./AdminPlansSection";
 import { AdminRoutingSection } from "./AdminRoutingSection";
 import { AdminWalletsSection } from "./AdminWalletsSection";
 
@@ -272,6 +273,16 @@ export function PlatformAdminConsole() {
           </Btn>
         </Panel>
       </Section>
+
+      {data?.catalog && (
+        <AdminPlansSection
+          catalog={data.catalog}
+          isPending={action.isPending}
+          onSaveCatalog={(catalog) =>
+            action.mutate({ action: "save_plan_catalog", catalog })
+          }
+        />
+      )}
 
       <AdminRoutingSection
         rules={data?.rules ?? []}

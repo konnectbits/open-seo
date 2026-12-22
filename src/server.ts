@@ -29,6 +29,10 @@ import {
   PAYSTACK_WEBHOOK_PATH,
 } from "@/server/billing/paystack";
 import {
+  BILLING_PLANS_API_PATH,
+  handlePublicPlansRequest,
+} from "@/server/billing/plan-catalog";
+import {
   handleSaasAdminRequest,
   SAAS_ADMIN_PATH,
 } from "@/server/admin/saas-admin";
@@ -190,6 +194,10 @@ async function handleAppRequest(
 
   if (isHostedAuthMode(authMode) && pathname === SAAS_ADMIN_PATH) {
     return handleSaasAdminRequest(publicRequest);
+  }
+
+  if (pathname === BILLING_PLANS_API_PATH) {
+    return handlePublicPlansRequest(publicRequest);
   }
 
   if (pathname === SOCIAL_API_PATH) {

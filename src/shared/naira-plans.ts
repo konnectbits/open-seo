@@ -85,18 +85,6 @@ export const BITSEO_NAIRA_TOPUPS: readonly NairaTopUpPack[] = [
   },
 ];
 
-export function getNairaPlan(planId: string): NairaPlanDefinition {
-  if (
-    planId === "starter" ||
-    planId === "pro" ||
-    planId === "agency" ||
-    planId === "free"
-  ) {
-    return BITSEO_NAIRA_PLANS[planId];
-  }
-  return BITSEO_NAIRA_PLANS.free;
-}
-
 /**
  * Paystack Nigeria local NGN transaction fee:
  * 1.5% + ₦100 (₦100 flat fee waived below ₦2,500), capped at ₦2,000.
