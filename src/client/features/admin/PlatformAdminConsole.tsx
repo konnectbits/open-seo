@@ -14,6 +14,7 @@ import {
   readSettingNumber,
 } from "./adminApi";
 import { AdminCredentialsSection } from "./AdminCredentialsSection";
+import { AdminLandingSection } from "./AdminLandingSection";
 import { AdminPlansSection } from "./AdminPlansSection";
 import { AdminRoutingSection } from "./AdminRoutingSection";
 import { AdminWalletsSection } from "./AdminWalletsSection";
@@ -280,6 +281,16 @@ export function PlatformAdminConsole() {
           isPending={action.isPending}
           onSaveCatalog={(catalog) =>
             action.mutate({ action: "save_plan_catalog", catalog })
+          }
+        />
+      )}
+
+      {data?.landingContent && (
+        <AdminLandingSection
+          content={data.landingContent}
+          isPending={action.isPending}
+          onSave={(content) =>
+            action.mutate({ action: "save_landing_content", content })
           }
         />
       )}

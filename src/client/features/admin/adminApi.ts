@@ -1,3 +1,4 @@
+import type { LandingContent } from "@/shared/landing-content";
 import type { NairaPlanCatalog } from "@/shared/plan-catalog-schema";
 
 export interface AdminWallet {
@@ -56,6 +57,7 @@ export interface AdminOverviewResponse {
   canStoreSecrets: boolean;
   credentials: AdminCredentialStatus[];
   catalog: NairaPlanCatalog;
+  landingContent: LandingContent;
   wallets: AdminWallet[];
   subscriptions: AdminSubscription[];
   rules: AdminRoutingRule[];

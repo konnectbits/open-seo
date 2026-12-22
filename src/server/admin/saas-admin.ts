@@ -14,6 +14,11 @@ import {
   saveLiveNairaCatalog,
 } from "@/server/billing/plan-catalog";
 import {
+  getLiveLandingContent,
+  saveLiveLandingContent,
+} from "@/server/landing/landing-content";
+import { landingContentSchema } from "@/shared/landing-content";
+import {
   DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
   DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
 } from "@/server/billing/spend-caps";
@@ -94,6 +99,10 @@ const adminActionSchema = z.discriminatedUnion("action", [
     action: z.literal("save_plan_catalog"),
     catalog: nairaPlanCatalogSchema,
   }),
+  z.object({
+    action: z.literal("save_landing_content"),
+    content: landingContentSchema,
+  }),
 ]);
 
 async function requireAdmin(request: Request) {
@@ -123,10 +132,12 @@ export async function handleSaasAdminRequest(
     const settings = allSettings.filter(
       (row) => !isPlatformSecretSettingKey(row.key),
     );
-    const [{ canStoreSecrets, credentials }, catalog] = await Promise.all([
-      listPlatformCredentialStatuses(allSettings),
-      getLiveNairaCatalog(),
-    ]);
+    const [{ canStoreSecrets, credentials }, catalog, landingContent] =
+      await Promise.all([
+        listPlatformCredentialStatuses(allSettings),
+        getLiveNairaCatalog(),
+        getLiveLandingContent(),
+      ]);
 
     return Response.json({
       brand: BRAND,
@@ -138,6 +149,7 @@ export async function handleSaasAdminRequest(
       canStoreSecrets,
       credentials,
       catalog,
+      landingContent,
       wallets,
       subscriptions,
       rules,
@@ -346,6 +358,11 @@ export async function handleSaasAdminRequest(
 
     case "save_plan_catalog": {
       await saveLiveNairaCatalog(body.catalog, admin.userEmail);
+      break;
+    }
+
+    case "save_landing_content": {
+      await saveLiveLandingContent(body.content, admin.userEmail);
       break;
     }
   }

@@ -32,6 +32,9 @@ export function useHostedAuthRouteGuard() {
     const redirectTo = getCurrentAuthRedirectFromHref(window.location.href);
 
     if (!session?.user?.id) {
+      if (isHostedMode && window.location.pathname === "/") {
+        return;
+      }
       void navigate({
         // A shared SEO Wrapped link mostly reaches people without an account.
         to: redirectTo === WRAPPED_LINK ? "/sign-up" : "/sign-in",
@@ -51,6 +54,7 @@ export function useHostedAuthRouteGuard() {
   }, [
     isPending,
     hasAccounts,
+    isHostedMode,
     emailVerified,
     session?.user?.email,
     session?.user?.id,
@@ -59,9 +63,16 @@ export function useHostedAuthRouteGuard() {
 
   const hasVerifiedSession =
     !isPending && Boolean(session?.user?.id) && emailVerified;
+  const showPublicLanding =
+    isHostedMode &&
+    !isPending &&
+    !session?.user?.id &&
+    typeof window !== "undefined" &&
+    window.location.pathname === "/";
 
   return {
     isHostedMode,
+    showPublicLanding,
     canRenderAuthenticatedContent: !hasAccounts || hasVerifiedSession,
   };
 }

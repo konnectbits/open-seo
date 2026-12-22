@@ -15,6 +15,7 @@ import { TermsUpdateBanner } from "@/client/features/auth/TermsUpdateBanner";
 import { PageLoading } from "@/client/components/Spinner";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { AuthenticatedAppLayout } from "@/client/layout/AppShell";
+import { BitSeoLandingPage } from "@/client/features/landing/BitSeoLandingPage";
 import { useOnboardingRedirect } from "@/client/features/onboarding/useOnboardingRedirect";
 
 export const Route = createFileRoute("/_app")({
@@ -53,6 +54,10 @@ function AppRouteLayout() {
     prefetchBillingAccount();
   }, []);
   const holdPage = usePlanBannerHold(authGate.isHostedMode && showPlanBanner);
+
+  if (authGate.showPublicLanding) {
+    return <BitSeoLandingPage />;
+  }
 
   // Until onboarding is known to be done, show a plain spinner, so a user on
   // their way to /onboarding never sees the dashboard flash first. A browser

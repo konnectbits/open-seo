@@ -33,6 +33,10 @@ import {
   handlePublicPlansRequest,
 } from "@/server/billing/plan-catalog";
 import {
+  handlePublicLandingRequest,
+  PUBLIC_LANDING_API_PATH,
+} from "@/server/landing/landing-content";
+import {
   handleSaasAdminRequest,
   SAAS_ADMIN_PATH,
 } from "@/server/admin/saas-admin";
@@ -198,6 +202,10 @@ async function handleAppRequest(
 
   if (pathname === BILLING_PLANS_API_PATH) {
     return handlePublicPlansRequest(publicRequest);
+  }
+
+  if (pathname === PUBLIC_LANDING_API_PATH) {
+    return handlePublicLandingRequest(publicRequest);
   }
 
   if (pathname === SOCIAL_API_PATH) {
