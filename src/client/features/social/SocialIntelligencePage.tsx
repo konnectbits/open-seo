@@ -222,15 +222,15 @@ export function SocialIntelligencePage() {
               onClick={() => selectPlatform(platform)}
               className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
                 active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-border bg-background text-foreground hover:bg-muted/60"
+                  ? "border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950"
+                  : "border-border bg-card text-foreground hover:bg-muted/60"
               }`}
             >
               <span>{platform.label}</span>
               <span
                 className={`rounded px-1.5 py-0.5 text-[10px] ${
                   active
-                    ? "bg-background/20 text-background"
+                    ? "bg-white/20 text-white dark:bg-zinc-950/20 dark:text-zinc-950"
                     : "bg-muted text-muted-foreground"
                 }`}
               >

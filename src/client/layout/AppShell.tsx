@@ -14,6 +14,7 @@ import { Sidebar } from "@/client/components/Sidebar";
 import { BILLING_ROUTE } from "@/shared/billing";
 import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
+import { BRAND } from "@/shared/brand";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { cn } from "cn";
@@ -199,7 +200,7 @@ function MobileTopBar({ ready }: { ready: boolean }) {
         <SidebarSimpleIcon aria-hidden />
       </button>
       <Link to="/" className="ml-1 font-semibold text-foreground">
-        OpenSEO
+        {BRAND.name}
       </Link>
       {ready && isMobile && (
         <div className="ml-auto">

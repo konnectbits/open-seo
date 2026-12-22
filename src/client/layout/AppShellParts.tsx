@@ -7,7 +7,10 @@ import {
 } from "@phosphor-icons/react";
 import { AppBanner } from "@/client/layout/AppBanner";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
-import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import {
+  isEveryAppClientAuthMode,
+  isHostedClientAuthMode,
+} from "@/lib/auth-mode";
 import { Btn, btnClass, GlassDialog } from "@/client/components/optic";
 
 function SeoApiStatusBanners({
@@ -17,6 +20,9 @@ function SeoApiStatusBanners({
   shouldShowSeoApiWarning: boolean;
   seoApiKeyStatusError: boolean;
 }) {
+  // Multi-tenant hosted SaaS manages provider keys in /admin — never prompt
+  // end-user clients to configure a self-hosted DataForSEO API key.
+  if (isHostedClientAuthMode()) return null;
   const icon = <WarningIcon className="size-4 shrink-0" />;
   const helpLink = (
     <Link {...dataforseoHelpLinkOptions} className="o-ws-link">
