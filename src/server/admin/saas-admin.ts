@@ -1,0 +1,229 @@
+import { sql } from "drizzle-orm";
+import { z } from "zod";
+import { db } from "@/db";
+import {
+  billingSubscriptions,
+  creditLedgerEntries,
+  orgCreditWallets,
+  platformSettings,
+  providerRoutingRules,
+} from "@/db/schema";
+import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
+import {
+  DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
+  DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
+} from "@/server/billing/spend-caps";
+import {
+  DEFAULT_COMPLIANCE_FLAGS,
+  isPlatformAdminEmail,
+} from "@/server/lib/compliance";
+import { BRAND } from "@/shared/brand";
+
+export const SAAS_ADMIN_PATH = "/api/admin/saas";
+
+const adminActionSchema = z.discriminatedUnion("action", [
+  z.object({
+    action: z.literal("suspend_org"),
+    organizationId: z.string().min(1),
+    suspended: z.boolean(),
+    reason: z.string().max(300).optional(),
+  }),
+  z.object({
+    action: z.literal("adjust_credits"),
+    organizationId: z.string().min(1),
+    pool: z.enum(["usage_credits", "topup_credits"]),
+    deltaCredits: z.number().int(),
+    reason: z.string().min(1).max(300),
+  }),
+  z.object({
+    action: z.literal("upsert_routing_rule"),
+    scope: z.enum(["global", "plan", "organization"]),
+    scopeId: z.string().min(1),
+    feature: z.string().min(1),
+    primaryProvider: z.enum(["dataforseo", "hybridapi", "cloro"]),
+    fallbackProvider: z
+      .enum(["dataforseo", "hybridapi", "cloro"])
+      .nullable()
+      .optional(),
+  }),
+  z.object({
+    action: z.literal("update_setting"),
+    key: z.enum([
+      "client_mcp_enabled",
+      "client_raw_exports_enabled",
+      "client_hybridapi_enabled",
+      "platform_daily_spend_cap_usd",
+      "platform_monthly_spend_cap_usd",
+    ]),
+    value: z.union([z.boolean(), z.number().nonnegative()]),
+  }),
+]);
+
+async function requireAdmin(request: Request) {
+  let auth;
+  try {
+    auth = await resolveUserContextFromHeaders(request.headers);
+  } catch {
+    return null;
+  }
+  if (!(await isPlatformAdminEmail(auth.userEmail))) return null;
+  return auth;
+}
+
+export async function handleSaasAdminRequest(
+  request: Request,
+): Promise<Response> {
+  const admin = await requireAdmin(request);
+  if (!admin) return new Response("Forbidden", { status: 403 });
+
+  if (request.method === "GET") {
+    const [wallets, subscriptions, rules, settings] = await Promise.all([
+      db.select().from(orgCreditWallets).limit(100),
+      db.select().from(billingSubscriptions).limit(100),
+      db.select().from(providerRoutingRules).limit(100),
+      db.select().from(platformSettings).limit(50),
+    ]);
+
+    return Response.json({
+      brand: BRAND,
+      defaults: {
+        compliance: DEFAULT_COMPLIANCE_FLAGS,
+        dailySpendCapUsd: DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
+        monthlySpendCapUsd: DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
+      },
+      wallets,
+      subscriptions,
+      rules,
+      settings,
+    });
+  }
+
+  if (request.method !== "POST") {
+    return new Response("Method not allowed", { status: 405 });
+  }
+
+  let raw: unknown;
+  try {
+    raw = await request.json();
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  const parsed = adminActionSchema.safeParse(raw);
+  if (!parsed.success) {
+    return Response.json(
+      { error: "Invalid request", issues: parsed.error.issues },
+      { status: 400 },
+    );
+  }
+
+  const nowIso = new Date().toISOString();
+  const body = parsed.data;
+  switch (body.action) {
+    case "suspend_org":
+      await db
+        .insert(orgCreditWallets)
+        .values({
+          organizationId: body.organizationId,
+          suspended: body.suspended,
+          suspendedReason: body.reason ?? null,
+          updatedAt: nowIso,
+        })
+        .onConflictDoUpdate({
+          target: orgCreditWallets.organizationId,
+          set: {
+            suspended: body.suspended,
+            suspendedReason: body.reason ?? null,
+            updatedAt: nowIso,
+          },
+        });
+      break;
+
+    case "adjust_credits":
+      await db
+        .insert(orgCreditWallets)
+        .values({
+          organizationId: body.organizationId,
+          usageCredits:
+            body.pool === "usage_credits" ? Math.max(0, body.deltaCredits) : 0,
+          topupCredits:
+            body.pool === "topup_credits" ? Math.max(0, body.deltaCredits) : 0,
+          updatedAt: nowIso,
+        })
+        .onConflictDoUpdate({
+          target: orgCreditWallets.organizationId,
+          set:
+            body.pool === "topup_credits"
+              ? {
+                  topupCredits: sql`MAX(0, ${orgCreditWallets.topupCredits} + ${body.deltaCredits})`,
+                  updatedAt: nowIso,
+                }
+              : {
+                  usageCredits: sql`MAX(0, ${orgCreditWallets.usageCredits} + ${body.deltaCredits})`,
+                  updatedAt: nowIso,
+                },
+        });
+      await db.insert(creditLedgerEntries).values({
+        id: crypto.randomUUID(),
+        organizationId: body.organizationId,
+        idempotencyKey: `admin:${crypto.randomUUID()}`,
+        kind: "admin_adjustment",
+        pool: body.pool,
+        deltaCredits: body.deltaCredits,
+        metadataJson: JSON.stringify({
+          reason: body.reason,
+          adminEmail: admin.userEmail,
+        }),
+        createdAt: nowIso,
+      });
+      break;
+
+    case "upsert_routing_rule":
+      await db
+        .insert(providerRoutingRules)
+        .values({
+          id: crypto.randomUUID(),
+          scope: body.scope,
+          scopeId: body.scopeId,
+          feature: body.feature,
+          primaryProvider: body.primaryProvider,
+          fallbackProvider: body.fallbackProvider ?? null,
+          updatedBy: admin.userEmail,
+          updatedAt: nowIso,
+        })
+        .onConflictDoUpdate({
+          target: [
+            providerRoutingRules.scope,
+            providerRoutingRules.scopeId,
+            providerRoutingRules.feature,
+          ],
+          set: {
+            primaryProvider: body.primaryProvider,
+            fallbackProvider: body.fallbackProvider ?? null,
+            updatedBy: admin.userEmail,
+            updatedAt: nowIso,
+          },
+        });
+      break;
+
+    case "update_setting":
+      await db
+        .insert(platformSettings)
+        .values({
+          key: body.key,
+          valueJson: JSON.stringify(body.value),
+          updatedBy: admin.userEmail,
+          updatedAt: nowIso,
+        })
+        .onConflictDoUpdate({
+          target: platformSettings.key,
+          set: {
+            valueJson: JSON.stringify(body.value),
+            updatedBy: admin.userEmail,
+            updatedAt: nowIso,
+          },
+        });
+      break;
+  }
+
+  return Response.json({ ok: true, action: body.action });
+}

@@ -1,3 +1,7 @@
+import {
+  assertWithinSpendCaps,
+  type SpendCapSnapshot,
+} from "@/server/billing/spend-caps";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { dataforseoProvider } from "./dataforseo-provider";
 import { createHybridApiProviderFromEnv } from "./hybridapi-provider";
@@ -55,10 +59,14 @@ export async function getConfiguredSeoProviders(): Promise<
 export async function runRoutedSeoFeature<T>(
   input: Omit<ResolveProviderRouteInput, "providers"> & {
     rules?: readonly ProviderRoutingRule[];
+    spendCapSnapshot?: SpendCapSnapshot;
     run: (provider: SeoDataProvider) => Promise<ProviderExecutionResult<T>>;
   },
 ): Promise<ProviderExecutionResult<T>> {
   const configured = await getConfiguredSeoProviders();
   const route = resolveProviderRoute({ ...input, providers: configured });
+  if (input.spendCapSnapshot) {
+    assertWithinSpendCaps(input.spendCapSnapshot, route.estimatedUsd);
+  }
   return executeWithProviderFailover({ route, run: input.run });
 }

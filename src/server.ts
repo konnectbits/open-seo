@@ -29,6 +29,10 @@ import {
   PAYSTACK_WEBHOOK_PATH,
 } from "@/server/billing/paystack";
 import {
+  handleSaasAdminRequest,
+  SAAS_ADMIN_PATH,
+} from "@/server/admin/saas-admin";
+import {
   LOOPS_WEBHOOK_PATH,
   handleLoopsWebhookRequest,
 } from "@/server/email/loops-webhook";
@@ -178,6 +182,10 @@ async function handleAppRequest(
 
   if (isHostedAuthMode(authMode) && pathname === PAYSTACK_WEBHOOK_PATH) {
     return handlePaystackWebhook(publicRequest);
+  }
+
+  if (isHostedAuthMode(authMode) && pathname === SAAS_ADMIN_PATH) {
+    return handleSaasAdminRequest(publicRequest);
   }
 
   if (isHostedAuthMode(authMode) && pathname === LOOPS_WEBHOOK_PATH) {
