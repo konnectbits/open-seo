@@ -2,7 +2,7 @@ import {
   assertWithinSpendCaps,
   type SpendCapSnapshot,
 } from "@/server/billing/spend-caps";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
 import { dataforseoProvider } from "./dataforseo-provider";
 import { createHybridApiProviderFromEnv } from "./hybridapi-provider";
 import {
@@ -44,9 +44,9 @@ export async function getConfiguredSeoProviders(): Promise<
     ...providers,
   };
   if (!result.hybridapi) {
-    const apiKey = await getOptionalEnvValue("HYBRIDAPI_API_KEY");
+    const apiKey = await getPlatformSecretValue("HYBRIDAPI_API_KEY");
     if (apiKey?.trim()) {
-      const baseUrl = await getOptionalEnvValue("HYBRIDAPI_BASE_URL");
+      const baseUrl = await getPlatformSecretValue("HYBRIDAPI_BASE_URL");
       result.hybridapi = createHybridApiProviderFromEnv(
         apiKey.trim(),
         baseUrl?.trim() || undefined,

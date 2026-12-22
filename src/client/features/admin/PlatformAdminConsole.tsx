@@ -13,6 +13,7 @@ import {
   readSettingBoolean,
   readSettingNumber,
 } from "./adminApi";
+import { AdminCredentialsSection } from "./AdminCredentialsSection";
 import { AdminRoutingSection } from "./AdminRoutingSection";
 import { AdminWalletsSection } from "./AdminWalletsSection";
 
@@ -109,6 +110,16 @@ export function PlatformAdminConsole() {
           </div>
         </div>
       </div>
+
+      <AdminCredentialsSection
+        canStoreSecrets={data?.canStoreSecrets ?? false}
+        credentials={data?.credentials ?? []}
+        isPending={action.isPending}
+        onSave={(key, value) =>
+          action.mutate({ action: "set_credential", key, value })
+        }
+        onClear={(key) => action.mutate({ action: "clear_credential", key })}
+      />
 
       <Section
         title="Compliance Kill-Switches"

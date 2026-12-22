@@ -28,6 +28,18 @@ export interface AdminSetting {
   valueJson: string;
 }
 
+export interface AdminCredentialStatus {
+  key: string;
+  label: string;
+  description: string;
+  placeholder: string;
+  isSecret: boolean;
+  source: "admin" | "env" | "none";
+  hint: string | null;
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
 export interface AdminOverviewResponse {
   defaults: {
     compliance: {
@@ -38,6 +50,8 @@ export interface AdminOverviewResponse {
     dailySpendCapUsd: number;
     monthlySpendCapUsd: number;
   };
+  canStoreSecrets: boolean;
+  credentials: AdminCredentialStatus[];
   wallets: AdminWallet[];
   subscriptions: AdminSubscription[];
   rules: AdminRoutingRule[];

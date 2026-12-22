@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
 import { BITSEO_NAIRA_TOPUPS, getNairaPlan } from "@/shared/naira-plans";
 import {
   createDbPaystackBillingStore,
@@ -199,7 +199,7 @@ export async function handlePaystackWebhook(
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
-  const secretKey = await getOptionalEnvValue("PAYSTACK_SECRET_KEY");
+  const secretKey = await getPlatformSecretValue("PAYSTACK_SECRET_KEY");
   if (!secretKey) {
     return new Response("Paystack webhook not configured", { status: 503 });
   }

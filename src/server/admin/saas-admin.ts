@@ -13,10 +13,18 @@ import {
   DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
   DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
 } from "@/server/billing/spend-caps";
+import { canStoreApiKeys } from "@/server/lib/apiKeyEncryption";
 import {
   DEFAULT_COMPLIANCE_FLAGS,
   isPlatformAdminEmail,
 } from "@/server/lib/compliance";
+import {
+  clearPlatformSecretValue,
+  isPlatformSecretSettingKey,
+  listPlatformCredentialStatuses,
+  MANAGED_PLATFORM_SECRET_KEYS,
+  setPlatformSecretValue,
+} from "@/server/lib/platform-secrets";
 import { BRAND } from "@/shared/brand";
 
 export const SAAS_ADMIN_PATH = "/api/admin/saas";
@@ -57,6 +65,15 @@ const adminActionSchema = z.discriminatedUnion("action", [
     ]),
     value: z.union([z.boolean(), z.number().nonnegative()]),
   }),
+  z.object({
+    action: z.literal("set_credential"),
+    key: z.enum(MANAGED_PLATFORM_SECRET_KEYS),
+    value: z.string().trim().min(1).max(2048),
+  }),
+  z.object({
+    action: z.literal("clear_credential"),
+    key: z.enum(MANAGED_PLATFORM_SECRET_KEYS),
+  }),
 ]);
 
 async function requireAdmin(request: Request) {
@@ -77,12 +94,17 @@ export async function handleSaasAdminRequest(
   if (!admin) return new Response("Forbidden", { status: 403 });
 
   if (request.method === "GET") {
-    const [wallets, subscriptions, rules, settings] = await Promise.all([
+    const [wallets, subscriptions, rules, allSettings] = await Promise.all([
       db.select().from(orgCreditWallets).limit(100),
       db.select().from(billingSubscriptions).limit(100),
       db.select().from(providerRoutingRules).limit(100),
-      db.select().from(platformSettings).limit(50),
+      db.select().from(platformSettings).limit(100),
     ]);
+    const settings = allSettings.filter(
+      (row) => !isPlatformSecretSettingKey(row.key),
+    );
+    const { canStoreSecrets, credentials } =
+      await listPlatformCredentialStatuses(allSettings);
 
     return Response.json({
       brand: BRAND,
@@ -91,6 +113,8 @@ export async function handleSaasAdminRequest(
         dailySpendCapUsd: DEFAULT_PLATFORM_DAILY_SPEND_CAP_USD,
         monthlySpendCapUsd: DEFAULT_PLATFORM_MONTHLY_SPEND_CAP_USD,
       },
+      canStoreSecrets,
+      credentials,
       wallets,
       subscriptions,
       rules,
@@ -222,6 +246,24 @@ export async function handleSaasAdminRequest(
             updatedAt: nowIso,
           },
         });
+      break;
+
+    case "set_credential": {
+      if (!(await canStoreApiKeys())) {
+        return Response.json(
+          {
+            error:
+              "Set BETTER_AUTH_SECRET (at least 32 characters) in the server environment to encrypt and store API keys.",
+          },
+          { status: 400 },
+        );
+      }
+      await setPlatformSecretValue(body.key, body.value, admin.userEmail);
+      break;
+    }
+
+    case "clear_credential":
+      await clearPlatformSecretValue(body.key);
       break;
   }
 

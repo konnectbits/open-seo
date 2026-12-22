@@ -8,6 +8,7 @@ import { isEveryAppAuthMode } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
+import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
 import {
   getOptionalEnvValue,
@@ -106,14 +107,15 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     }
     return providerFetch;
   }
-  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) {
+  const apiKey = await getPlatformSecretValue("DATAFORSEO_API_KEY");
+  if (!apiKey) {
     // No DataForSEO account of its own: buy the calls through treg instead.
-    const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
+    const tregKey = await getPlatformSecretValue("TREG_API_TOKEN");
     if (tregKey) {
       return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
     }
+    await getRequiredEnvValue("DATAFORSEO_API_KEY");
   }
-  const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
   return withHeader("Authorization", `Basic ${apiKey}`);
 }
 
@@ -155,10 +157,11 @@ export async function hasProviderAccess(
     if (await ready(provider)) return true;
     return provider === "dataforseo" && ready("treg");
   }
-  if (await getOptionalEnvValue(KEY_ENV[provider])) return true;
-  return provider === "dataforseo"
-    ? Boolean(await getOptionalEnvValue("TREG_API_TOKEN"))
-    : false;
+  if (provider === "dataforseo") {
+    if (await getPlatformSecretValue("DATAFORSEO_API_KEY")) return true;
+    return Boolean(await getPlatformSecretValue("TREG_API_TOKEN"));
+  }
+  return Boolean(await getOptionalEnvValue(KEY_ENV[provider]));
 }
 
 export function hasDataforseoAccess(): Promise<boolean> {
