@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState, type ComponentType } from "react";
 import { toast } from "sonner";
 import { cn } from "cn";
-import { Wordmark } from "@/client/components/Wordmark";
+import { BitSeoBrandMark } from "@/client/components/BitSeoBrandMark";
 import { useAgentAccess } from "@/client/features/agent/useAgentAccess";
 import { NotificationBell } from "@/client/features/notifications/NotificationBell";
 import {
@@ -150,7 +150,7 @@ export function Sidebar({
             onClick={() => setOpenMobile(false)}
             className="o-brand o-brand-sm min-h-(--o-h-sm) px-2"
           >
-            <Wordmark />
+            <BitSeoBrandMark />
           </Link>
           {isMobile ? (
             <SheetClose

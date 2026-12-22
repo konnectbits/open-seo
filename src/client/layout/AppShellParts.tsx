@@ -101,6 +101,7 @@ function LegacyDockerBanner() {
 }
 
 function MissingSeoSetupModal({ onClose }: { onClose: () => void }) {
+  if (isHostedClientAuthMode()) return null;
   const everyApp = isEveryAppClientAuthMode();
   return (
     <GlassDialog

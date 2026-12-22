@@ -138,17 +138,18 @@ function BillingPage() {
   }
 
   return (
-    <WorkspacePage title="Billing" description="Payments run through Stripe.">
+    <WorkspacePage
+      title="Billing"
+      description="Pay in Nigerian Naira (₦) via Paystack — cards, bank transfer, and USSD."
+    >
+      <NairaPlansSection
+        currentPlanId={isFreePlan ? "free" : "starter"}
+        canManageBilling={canManageBilling}
+      />
+
       {accountQuery.isPending ? (
         <BillingSummarySkeleton withCredits={canManageBilling} />
-      ) : !account ? (
-        <LoadError
-          error={accountQuery.error}
-          fallback="We couldn't load your billing details right now. Please try again."
-          onRetry={() => void accountQuery.refetch()}
-          retrying={accountQuery.isFetching}
-        />
-      ) : (
+      ) : !account ? null : (
         <>
           {accountQuery.isError ? (
             <LoadError
@@ -317,11 +318,6 @@ function BillingPage() {
               )}
             </Section>
           ) : null}
-
-          <NairaPlansSection
-            currentPlanId={isFreePlan ? "free" : "starter"}
-            canManageBilling={canManageBilling}
-          />
         </>
       )}
 
