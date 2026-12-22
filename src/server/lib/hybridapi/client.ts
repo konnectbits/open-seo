@@ -98,6 +98,7 @@ export function createHybridApiClient(options: HybridApiClientOptions) {
 
     const headers: Record<string, string> = {
       Accept: "application/json",
+      Authorization: `Bearer ${apiKey}`,
       "x-api-key": apiKey,
     };
     if (!isGet) {
