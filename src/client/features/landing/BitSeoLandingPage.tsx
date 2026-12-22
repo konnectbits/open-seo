@@ -46,7 +46,7 @@ export function BitSeoLandingPage() {
   const { content, plans } = data;
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="h-dvh overflow-y-auto bg-background text-foreground">
       {content.announcementEnabled && content.announcementText && (
         <div className="bg-emerald-600 px-4 py-2 text-center text-xs font-medium text-white">
           {content.announcementText}
