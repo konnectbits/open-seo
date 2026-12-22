@@ -14,9 +14,13 @@ import {
 // finished, or its check failed (the app is the safer fallback). SEO Wrapped
 // opens without it, so a visitor from a shared slide sees their own deck
 // first; onboarding starts when they move on to another page.
+const ONBOARDING_EXEMPT_PATHS = new Set(["/admin", "/billing", "/social"]);
+
 export function useOnboardingRedirect() {
   const navigate = useNavigate();
-  const onWrapped = isWrappedPath(useLocation({ select: (l) => l.pathname }));
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const bypassOnboarding =
+    isWrappedPath(pathname) || ONBOARDING_EXEMPT_PATHS.has(pathname);
   const { data: session } = useSession();
   const isHostedMode = isHostedClientAuthMode();
   const isEmailVerified =
@@ -35,7 +39,7 @@ export function useOnboardingRedirect() {
       onboardingQuery.isError ||
       onboardingQuery.data?.completedAt ||
       window.location.pathname === "/onboarding" ||
-      onWrapped
+      bypassOnboarding
     ) {
       return;
     }
@@ -51,7 +55,7 @@ export function useOnboardingRedirect() {
   }, [
     isHostedMode,
     navigate,
-    onWrapped,
+    bypassOnboarding,
     onboardingQuery.data?.completedAt,
     onboardingQuery.isError,
     onboardingQuery.isLoading,
@@ -61,7 +65,7 @@ export function useOnboardingRedirect() {
 
   return (
     !isHostedMode ||
-    onWrapped ||
+    bypassOnboarding ||
     onboardingQuery.isError ||
     Boolean(onboardingQuery.data?.completedAt)
   );
