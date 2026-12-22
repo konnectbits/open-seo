@@ -24,7 +24,7 @@ export const landingContentSchema = z.object({
   features: z.array(landingFeatureSchema).min(1).max(12),
   faqs: z.array(landingFaqSchema).max(12),
   footerTagline: z.string().trim().max(180),
-  supportEmail: z.string().trim().max(120),
+  supportEmail: z.union([z.string().trim().email().max(120), z.literal("")]),
 });
 
 export type LandingFeature = z.infer<typeof landingFeatureSchema>;

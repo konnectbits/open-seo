@@ -55,10 +55,19 @@ export const catalogTopUpSchema = z.object({
   credits: z.number().int().positive().max(100_000_000),
 });
 
-export const nairaPlanCatalogSchema = z.object({
-  plans: z.array(catalogPlanSchema).min(1).max(20),
-  topups: z.array(catalogTopUpSchema).max(20),
-});
+export const nairaPlanCatalogSchema = z
+  .object({
+    plans: z.array(catalogPlanSchema).min(1).max(20),
+    topups: z.array(catalogTopUpSchema).max(20),
+  })
+  .refine(
+    (data) => new Set(data.plans.map((p) => p.id)).size === data.plans.length,
+    { message: "Plan IDs must be unique", path: ["plans"] },
+  )
+  .refine(
+    (data) => new Set(data.topups.map((t) => t.id)).size === data.topups.length,
+    { message: "Top-up pack IDs must be unique", path: ["topups"] },
+  );
 
 export type CatalogPlan = z.infer<typeof catalogPlanSchema>;
 export type CatalogTopUp = z.infer<typeof catalogTopUpSchema>;

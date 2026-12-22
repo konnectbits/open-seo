@@ -196,146 +196,80 @@ export async function handleSaasAdminRequest(
 
   const nowIso = new Date().toISOString();
   const body = parsed.data;
-  switch (body.action) {
-    case "suspend_org":
-      await db
-        .insert(orgCreditWallets)
-        .values({
-          organizationId: body.organizationId,
-          suspended: body.suspended,
-          suspendedReason: body.reason ?? null,
-          updatedAt: nowIso,
-        })
-        .onConflictDoUpdate({
-          target: orgCreditWallets.organizationId,
-          set: {
+  try {
+    switch (body.action) {
+      case "suspend_org":
+        await db
+          .insert(orgCreditWallets)
+          .values({
+            organizationId: body.organizationId,
             suspended: body.suspended,
             suspendedReason: body.reason ?? null,
             updatedAt: nowIso,
-          },
-        });
-      break;
+          })
+          .onConflictDoUpdate({
+            target: orgCreditWallets.organizationId,
+            set: {
+              suspended: body.suspended,
+              suspendedReason: body.reason ?? null,
+              updatedAt: nowIso,
+            },
+          });
+        break;
 
-    case "adjust_credits":
-      await db
-        .insert(orgCreditWallets)
-        .values({
-          organizationId: body.organizationId,
-          usageCredits:
-            body.pool === "usage_credits" ? Math.max(0, body.deltaCredits) : 0,
-          topupCredits:
-            body.pool === "topup_credits" ? Math.max(0, body.deltaCredits) : 0,
-          updatedAt: nowIso,
-        })
-        .onConflictDoUpdate({
-          target: orgCreditWallets.organizationId,
-          set:
-            body.pool === "topup_credits"
-              ? {
-                  topupCredits: sql`MAX(0, ${orgCreditWallets.topupCredits} + ${body.deltaCredits})`,
-                  updatedAt: nowIso,
-                }
-              : {
-                  usageCredits: sql`MAX(0, ${orgCreditWallets.usageCredits} + ${body.deltaCredits})`,
-                  updatedAt: nowIso,
-                },
-        });
-      await db.insert(creditLedgerEntries).values({
-        id: crypto.randomUUID(),
-        organizationId: body.organizationId,
-        idempotencyKey: `admin:${crypto.randomUUID()}`,
-        kind: "admin_adjustment",
-        pool: body.pool,
-        deltaCredits: body.deltaCredits,
-        metadataJson: JSON.stringify({
-          reason: body.reason,
-          adminEmail: admin.userEmail,
-        }),
-        createdAt: nowIso,
-      });
-      break;
-
-    case "upsert_routing_rule":
-      await db
-        .insert(providerRoutingRules)
-        .values({
+      case "adjust_credits":
+        await db
+          .insert(orgCreditWallets)
+          .values({
+            organizationId: body.organizationId,
+            usageCredits:
+              body.pool === "usage_credits"
+                ? Math.max(0, body.deltaCredits)
+                : 0,
+            topupCredits:
+              body.pool === "topup_credits"
+                ? Math.max(0, body.deltaCredits)
+                : 0,
+            updatedAt: nowIso,
+          })
+          .onConflictDoUpdate({
+            target: orgCreditWallets.organizationId,
+            set:
+              body.pool === "topup_credits"
+                ? {
+                    topupCredits: sql`MAX(0, ${orgCreditWallets.topupCredits} + ${body.deltaCredits})`,
+                    updatedAt: nowIso,
+                  }
+                : {
+                    usageCredits: sql`MAX(0, ${orgCreditWallets.usageCredits} + ${body.deltaCredits})`,
+                    updatedAt: nowIso,
+                  },
+          });
+        await db.insert(creditLedgerEntries).values({
           id: crypto.randomUUID(),
-          scope: body.scope,
-          scopeId: body.scopeId,
-          feature: body.feature,
-          primaryProvider: body.primaryProvider,
-          fallbackProvider: body.fallbackProvider ?? null,
-          updatedBy: admin.userEmail,
-          updatedAt: nowIso,
-        })
-        .onConflictDoUpdate({
-          target: [
-            providerRoutingRules.scope,
-            providerRoutingRules.scopeId,
-            providerRoutingRules.feature,
-          ],
-          set: {
-            primaryProvider: body.primaryProvider,
-            fallbackProvider: body.fallbackProvider ?? null,
-            updatedBy: admin.userEmail,
-            updatedAt: nowIso,
-          },
+          organizationId: body.organizationId,
+          idempotencyKey: `admin:${crypto.randomUUID()}`,
+          kind: "admin_adjustment",
+          pool: body.pool,
+          deltaCredits: body.deltaCredits,
+          metadataJson: JSON.stringify({
+            reason: body.reason,
+            adminEmail: admin.userEmail,
+          }),
+          createdAt: nowIso,
         });
-      break;
+        break;
 
-    case "update_setting":
-      await db
-        .insert(platformSettings)
-        .values({
-          key: body.key,
-          valueJson: JSON.stringify(body.value),
-          updatedBy: admin.userEmail,
-          updatedAt: nowIso,
-        })
-        .onConflictDoUpdate({
-          target: platformSettings.key,
-          set: {
-            valueJson: JSON.stringify(body.value),
-            updatedBy: admin.userEmail,
-            updatedAt: nowIso,
-          },
-        });
-      break;
-
-    case "set_credential": {
-      if (!(await canStoreApiKeys())) {
-        return Response.json(
-          {
-            error:
-              "Set BETTER_AUTH_SECRET (at least 32 characters) in the server environment to encrypt and store API keys.",
-          },
-          { status: 400 },
-        );
-      }
-      await setPlatformSecretValue(body.key, body.value, admin.userEmail);
-      break;
-    }
-
-    case "clear_credential":
-      await clearPlatformSecretValue(body.key);
-      break;
-
-    case "test_credential": {
-      const result = await testPlatformCredential(body.key);
-      return Response.json({ ok: result.ok, action: body.action, result });
-    }
-
-    case "apply_hybridapi_bootstrap_preset": {
-      for (const feature of HYBRIDAPI_BOOTSTRAP_FEATURES) {
+      case "upsert_routing_rule":
         await db
           .insert(providerRoutingRules)
           .values({
             id: crypto.randomUUID(),
-            scope: "global",
-            scopeId: "*",
-            feature,
-            primaryProvider: "hybridapi",
-            fallbackProvider: "dataforseo",
+            scope: body.scope,
+            scopeId: body.scopeId,
+            feature: body.feature,
+            primaryProvider: body.primaryProvider,
+            fallbackProvider: body.fallbackProvider ?? null,
             updatedBy: admin.userEmail,
             updatedAt: nowIso,
           })
@@ -346,55 +280,140 @@ export async function handleSaasAdminRequest(
               providerRoutingRules.feature,
             ],
             set: {
-              primaryProvider: "hybridapi",
-              fallbackProvider: "dataforseo",
+              primaryProvider: body.primaryProvider,
+              fallbackProvider: body.fallbackProvider ?? null,
               updatedBy: admin.userEmail,
               updatedAt: nowIso,
             },
           });
+        break;
+
+      case "update_setting":
+        await db
+          .insert(platformSettings)
+          .values({
+            key: body.key,
+            valueJson: JSON.stringify(body.value),
+            updatedBy: admin.userEmail,
+            updatedAt: nowIso,
+          })
+          .onConflictDoUpdate({
+            target: platformSettings.key,
+            set: {
+              valueJson: JSON.stringify(body.value),
+              updatedBy: admin.userEmail,
+              updatedAt: nowIso,
+            },
+          });
+        break;
+
+      case "set_credential": {
+        if (!(await canStoreApiKeys())) {
+          return Response.json(
+            {
+              error:
+                "Set BETTER_AUTH_SECRET (at least 32 characters) in the server environment to encrypt and store API keys.",
+            },
+            { status: 400 },
+          );
+        }
+        await setPlatformSecretValue(body.key, body.value, admin.userEmail);
+        break;
       }
-      await db
-        .insert(platformSettings)
-        .values({
-          key: "client_hybridapi_enabled",
-          valueJson: JSON.stringify(true),
-          updatedBy: admin.userEmail,
-          updatedAt: nowIso,
-        })
-        .onConflictDoUpdate({
-          target: platformSettings.key,
-          set: {
+
+      case "clear_credential":
+        await clearPlatformSecretValue(body.key);
+        break;
+
+      case "test_credential": {
+        const result = await testPlatformCredential(body.key);
+        return Response.json({ ok: result.ok, action: body.action, result });
+      }
+
+      case "apply_hybridapi_bootstrap_preset": {
+        for (const feature of HYBRIDAPI_BOOTSTRAP_FEATURES) {
+          await db
+            .insert(providerRoutingRules)
+            .values({
+              id: crypto.randomUUID(),
+              scope: "global",
+              scopeId: "*",
+              feature,
+              primaryProvider: "hybridapi",
+              fallbackProvider: "dataforseo",
+              updatedBy: admin.userEmail,
+              updatedAt: nowIso,
+            })
+            .onConflictDoUpdate({
+              target: [
+                providerRoutingRules.scope,
+                providerRoutingRules.scopeId,
+                providerRoutingRules.feature,
+              ],
+              set: {
+                primaryProvider: "hybridapi",
+                fallbackProvider: "dataforseo",
+                updatedBy: admin.userEmail,
+                updatedAt: nowIso,
+              },
+            });
+        }
+        await db
+          .insert(platformSettings)
+          .values({
+            key: "client_hybridapi_enabled",
             valueJson: JSON.stringify(true),
             updatedBy: admin.userEmail,
             updatedAt: nowIso,
-          },
-        });
-      break;
-    }
+          })
+          .onConflictDoUpdate({
+            target: platformSettings.key,
+            set: {
+              valueJson: JSON.stringify(true),
+              updatedBy: admin.userEmail,
+              updatedAt: nowIso,
+            },
+          });
+        break;
+      }
 
-    case "save_plan_catalog": {
-      await saveLiveNairaCatalog(body.catalog, admin.userEmail);
-      break;
-    }
+      case "save_plan_catalog": {
+        await saveLiveNairaCatalog(body.catalog, admin.userEmail);
+        break;
+      }
 
-    case "save_landing_content": {
-      await saveLiveLandingContent(body.content, admin.userEmail);
-      break;
-    }
+      case "save_landing_content": {
+        await saveLiveLandingContent(body.content, admin.userEmail);
+        break;
+      }
 
-    case "verify_user_email": {
-      await verifyAdminUserEmail(body.userId);
-      break;
-    }
+      case "verify_user_email": {
+        await verifyAdminUserEmail(body.userId);
+        break;
+      }
 
-    case "assign_org_plan": {
-      await assignOrgPlanByAdmin(
-        body.organizationId,
-        body.planId,
-        admin.userEmail,
-      );
-      break;
+      case "assign_org_plan": {
+        await assignOrgPlanByAdmin(
+          body.organizationId,
+          body.planId,
+          admin.userEmail,
+        );
+        break;
+      }
     }
+  } catch (error) {
+    console.error("saas-admin.action-error", {
+      action: body.action,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return Response.json(
+      {
+        ok: false,
+        error:
+          "Action could not be completed. Verify the organization ID or plan ID exists.",
+      },
+      { status: 400 },
+    );
   }
 
   return Response.json({ ok: true, action: body.action });
