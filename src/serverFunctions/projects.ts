@@ -142,10 +142,7 @@ export const getProjectAccess = createServerFn({ method: "POST" })
   .middleware(requireAuthenticatedContext)
   .validator(projectScopedSchema)
   .handler(async ({ data, context }) => {
-    return ProjectService.getProjectForOrganization(
-      context.organizationId,
-      data.projectId,
-    );
+    return ProjectService.getAccessibleProject(context, data.projectId);
   });
 
 // The browser remembers the last project for the landing redirect; the server

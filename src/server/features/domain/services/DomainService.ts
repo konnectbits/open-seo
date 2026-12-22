@@ -1,5 +1,10 @@
 import { waitUntil } from "cloudflare:workers";
-import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
+import {
+  buildCacheKey,
+  buildProviderCacheKey,
+  getCached,
+  setCached,
+} from "@/server/lib/r2-cache";
 import { z } from "zod";
 import type { BillingCustomerContext } from "@/server/billing/subscription";
 import { createDataforseoClient } from "@/server/lib/dataforseo";
@@ -44,13 +49,17 @@ async function getOverview(
   // domain_rank_overview has no filters and always covers the hostname plus
   // all of its subdomains, so every scope shares one cache entry per hostname.
   // Callers label the metrics as domain-wide for narrower scopes.
-  const cacheKey = await buildCacheKey("domain:overview", {
-    organizationId: billingCustomer.organizationId,
-    projectId: input.projectId,
-    domain,
-    locationCode: input.locationCode,
-    languageCode: input.languageCode,
-  });
+  const cacheKey = await buildProviderCacheKey(
+    "domain:overview",
+    "dataforseo",
+    {
+      organizationId: billingCustomer.organizationId,
+      projectId: input.projectId,
+      domain,
+      locationCode: input.locationCode,
+      languageCode: input.languageCode,
+    },
+  );
 
   const cachedRaw = await getCached(cacheKey);
   const cached = domainOverviewResultSchema.safeParse(cachedRaw);

@@ -101,6 +101,7 @@ beforeAll(async () => {
     PRAGMA foreign_keys = ON;
     CREATE TABLE projects (id TEXT PRIMARY KEY, organization_id TEXT NOT NULL, archived_at TEXT);
     ${readFileSync("drizzle/sqlite/0060_reflective_wrecker.sql", "utf8")}\n${readFileSync("drizzle/sqlite/0081_bitter_bill_hollister.sql", "utf8")}
+    ALTER TABLE local_rank_trackers ADD COLUMN provider TEXT NOT NULL DEFAULT 'dataforseo';
   `);
 });
 afterAll(() => client.close());

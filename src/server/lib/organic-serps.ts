@@ -16,11 +16,14 @@ import {
   type SerpTaskQuery,
   type SerpLiveItem,
 } from "./dataforseo";
-import type { RankCheckPostInput, SerpQuery } from "./dataforseo/serp";
-// oxlint-disable-next-line openseo/billing-imports -- website research settles all live spend together in finally
-import { fetchLiveSerp } from "./dataforseo/serp";
+import type {
+  fetchLiveSerp,
+  RankCheckPostInput,
+  SerpQuery,
+} from "./dataforseo/serp";
 import { DataforseoChargedTaskError } from "./dataforseo/envelope";
 import { AppError } from "./errors";
+import { getSeoDataProvider } from "./providers/registry";
 import { chooseSerpProvider, type SerpProvider } from "./serp-provider";
 import { supportsCloroSerp } from "./serp-results";
 
@@ -45,7 +48,7 @@ interface OrganicSerps {
 
 const providers = {
   dataforseo: {
-    live: (query) => fetchLiveSerp(query),
+    live: (query) => getSeoDataProvider("dataforseo").organicSerp(query),
     liveRetries: 3,
     keywords: (customer, queries, onBilled) =>
       createDataforseoClient(customer).serp.taskPostBatch(queries, onBilled),

@@ -38,6 +38,7 @@ export const localRankTrackers = sqliteTable(
       .default("manual"),
     nextCheckAt: text("next_check_at"),
     lastSkipReason: text("last_skip_reason"),
+    provider: text("provider").notNull().default("dataforseo"),
     createdAt: text("created_at").notNull(),
   },
   (t) => [

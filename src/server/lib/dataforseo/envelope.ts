@@ -390,10 +390,17 @@ export function parseTaskItems<T extends z.ZodTypeAny>(
       `dataforseo.${endpoint}.invalid-payload`,
       parsed.error.issues.slice(0, 5),
     );
-    throw new AppError(
-      "INTERNAL_ERROR",
-      `DataForSEO ${endpoint} returned an invalid response shape`,
-    );
+    const message = `DataForSEO ${endpoint} returned an invalid response shape`;
+    const billing = tryBuildTaskBilling(task);
+    if (billing && billing.costUsd > 0) {
+      throw new DataforseoChargedTaskError(
+        message,
+        billing,
+        false,
+        "INTERNAL_ERROR",
+      );
+    }
+    throw new AppError("INTERNAL_ERROR", message);
   }
   return parsed.data;
 }

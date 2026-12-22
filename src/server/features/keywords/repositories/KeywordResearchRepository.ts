@@ -61,7 +61,9 @@ type SavedKeywordListRow = {
   tags: SavedKeywordTagRecord[];
 };
 
-type Metric = Omit<KeywordMetricRecord, "id" | "fetchedAt">;
+type Metric = Omit<KeywordMetricRecord, "id" | "fetchedAt" | "provider"> & {
+  provider?: string;
+};
 
 /** Store one project's metrics in a single market. A multi-row Postgres
  * upsert must never target the same keyword twice in one statement. */

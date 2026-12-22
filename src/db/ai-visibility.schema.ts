@@ -87,6 +87,7 @@ export const aiRuns = sqliteTable(
       .default("queued"),
     locationCode: integer("location_code").notNull(),
     languageCode: text("language_code").notNull(),
+    provider: text("provider").notNull().default("dataforseo"),
     createdAt: text("created_at").notNull(),
     completedAt: text("completed_at"),
   },

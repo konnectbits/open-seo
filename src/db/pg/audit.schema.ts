@@ -225,6 +225,7 @@ export const auditLighthouseResults = pgTable(
     errorMessage: text("error_message"),
     r2Key: text("r2_key"),
     payloadSizeBytes: integer("payload_size_bytes"),
+    provider: text("provider").notNull().default("dataforseo"),
   },
   (table) => [
     index("audit_lighthouse_results_audit_id_idx").on(table.auditId),

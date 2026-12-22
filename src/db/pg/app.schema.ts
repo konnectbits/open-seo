@@ -342,6 +342,7 @@ export const keywordMetrics = pgTable(
     keywordDifficulty: integer("keyword_difficulty"),
     intent: text("intent"),
     monthlySearches: text("monthly_searches"),
+    provider: text("provider").notNull().default("dataforseo"),
     fetchedAt: timestampColumn("fetched_at").notNull().default(isoNow),
   },
   (table) => [
@@ -393,6 +394,7 @@ export const rankTrackingConfigs = pgTable(
     lastCheckedAt: timestampColumn("last_checked_at"),
     nextCheckAt: timestampColumn("next_check_at"),
     lastSkipReason: text("last_skip_reason"),
+    provider: text("provider").notNull().default("dataforseo"),
     createdAt: timestampColumn("created_at").notNull().default(isoNow),
   },
   (table) => [
@@ -499,6 +501,7 @@ export const rankSnapshots = pgTable(
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings
+    provider: text("provider").notNull().default("dataforseo"),
     checkedAt: timestampColumn("checked_at").notNull().default(isoNow),
   },
   (table) => [
@@ -576,6 +579,7 @@ export const backlinkSnapshots = pgTable(
     lostBacklinks: bigint("lost_backlinks", { mode: "number" }),
     newReferringDomains: bigint("new_referring_domains", { mode: "number" }),
     lostReferringDomains: bigint("lost_referring_domains", { mode: "number" }),
+    provider: text("provider").notNull().default("dataforseo"),
     capturedAt: timestampColumn("captured_at").notNull().default(isoNow),
   },
   (table) => [

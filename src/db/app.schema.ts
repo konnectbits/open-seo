@@ -336,6 +336,7 @@ export const keywordMetrics = sqliteTable(
     keywordDifficulty: integer("keyword_difficulty"),
     intent: text("intent"),
     monthlySearches: text("monthly_searches"),
+    provider: text("provider").notNull().default("dataforseo"),
     fetchedAt: text("fetched_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -389,6 +390,7 @@ export const rankTrackingConfigs = sqliteTable(
     lastCheckedAt: text("last_checked_at"),
     nextCheckAt: text("next_check_at"),
     lastSkipReason: text("last_skip_reason"),
+    provider: text("provider").notNull().default("dataforseo"),
     createdAt: text("created_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -505,6 +507,7 @@ export const rankSnapshots = sqliteTable(
     position: integer("position"), // null = not found in top 20
     url: text("url"),
     serpFeatures: text("serp_features"), // JSON array of feature type strings
+    provider: text("provider").notNull().default("dataforseo"),
     checkedAt: text("checked_at")
       .notNull()
       .default(sql`(current_timestamp)`),
@@ -588,6 +591,7 @@ export const backlinkSnapshots = sqliteTable(
     lostBacklinks: integer("lost_backlinks"),
     newReferringDomains: integer("new_referring_domains"),
     lostReferringDomains: integer("lost_referring_domains"),
+    provider: text("provider").notNull().default("dataforseo"),
     capturedAt: text("captured_at")
       .notNull()
       .default(sql`(current_timestamp)`),

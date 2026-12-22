@@ -167,6 +167,7 @@ async function saveConfig(
     locationName,
     ...settings,
     lastCheckedAt: null,
+    provider: "dataforseo",
     createdAt: toRankTrackingTimestamp(new Date()),
   };
 

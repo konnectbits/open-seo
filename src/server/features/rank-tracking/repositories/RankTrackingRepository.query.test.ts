@@ -59,6 +59,7 @@ beforeAll(async () => {
       location_name TEXT,
       is_active INTEGER NOT NULL DEFAULT 1,
       last_checked_at TEXT, next_check_at TEXT, last_skip_reason TEXT,
+      provider TEXT NOT NULL DEFAULT 'dataforseo',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE rank_tracking_keywords (
@@ -77,6 +78,7 @@ beforeAll(async () => {
       id INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL,
       tracking_keyword_id TEXT NOT NULL, keyword TEXT NOT NULL,
       device TEXT NOT NULL, position INTEGER, url TEXT, serp_features TEXT,
+      provider TEXT NOT NULL DEFAULT 'dataforseo',
       checked_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
     CREATE UNIQUE INDEX rank_snapshots_run_keyword_device_idx

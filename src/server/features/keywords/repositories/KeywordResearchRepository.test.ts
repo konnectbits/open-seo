@@ -22,7 +22,7 @@ it("batch-updates only the selected market and keeps the last value of a duplica
   await client.execute(`CREATE TABLE keyword_metrics (
     id INTEGER PRIMARY KEY, project_id TEXT, keyword TEXT, location_code INTEGER, language_code TEXT,
     search_volume INTEGER, cpc REAL, competition REAL, keyword_difficulty INTEGER, intent TEXT,
-    monthly_searches TEXT, fetched_at TEXT,
+    monthly_searches TEXT, provider TEXT NOT NULL DEFAULT 'dataforseo', fetched_at TEXT,
     UNIQUE (project_id, keyword, location_code, language_code)
   )`);
   const market = { projectId: "a", locationCode: 2840, languageCode: "en" };

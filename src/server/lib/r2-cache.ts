@@ -34,6 +34,23 @@ export async function buildCacheKey(
 }
 
 /**
+ * Build a provider-scoped cache key so responses from different SEO data
+ * providers (e.g. DataForSEO vs HybridAPI) never collide in R2.
+ */
+export async function buildProviderCacheKey(
+  prefix: string,
+  provider: string,
+  params: Record<string, unknown>,
+  schemaVersion = 1,
+): Promise<string> {
+  return buildCacheKey(prefix, {
+    ...params,
+    __provider: provider,
+    __schemaVersion: schemaVersion,
+  });
+}
+
+/**
  * Get a cached JSON value from R2. Returns null on miss or expiry, and when R2
  * is failing, so the caller fetches live instead of failing the user's action.
  * Callers should validate the shape with Zod before trusting it — schema
