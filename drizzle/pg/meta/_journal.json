@@ -505,6 +505,13 @@
       "when": 1797933249085,
       "tag": "0071_provider_routing_and_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797933752688,
+      "tag": "0072_paystack_billing_and_ledger",
+      "breakpoints": true
     }
   ]
 }

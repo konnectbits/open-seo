@@ -25,6 +25,10 @@ import {
   handleAutumnWebhookRequest,
 } from "@/server/billing/autumn-webhook";
 import {
+  handlePaystackWebhook,
+  PAYSTACK_WEBHOOK_PATH,
+} from "@/server/billing/paystack";
+import {
   LOOPS_WEBHOOK_PATH,
   handleLoopsWebhookRequest,
 } from "@/server/email/loops-webhook";
@@ -170,6 +174,10 @@ async function handleAppRequest(
 
   if (isHostedAuthMode(authMode) && pathname === AUTUMN_WEBHOOK_PATH) {
     return handleAutumnWebhookRequest(publicRequest);
+  }
+
+  if (isHostedAuthMode(authMode) && pathname === PAYSTACK_WEBHOOK_PATH) {
+    return handlePaystackWebhook(publicRequest);
   }
 
   if (isHostedAuthMode(authMode) && pathname === LOOPS_WEBHOOK_PATH) {

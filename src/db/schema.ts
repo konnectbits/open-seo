@@ -92,4 +92,10 @@ export const {
   everyAppTransferUsers,
   providerRoutingRules,
   platformSettings,
+  orgCreditWallets,
+  creditHolds,
+  creditLedgerEntries,
+  billingSubscriptions,
+  billingInvoices,
+  billingWebhookEvents,
 } = schema;

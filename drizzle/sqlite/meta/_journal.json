@@ -659,6 +659,13 @@
       "when": 1797933244602,
       "tag": "0093_provider_routing_and_compliance",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "6",
+      "when": 1797933748585,
+      "tag": "0094_paystack_billing_and_ledger",
+      "breakpoints": true
     }
   ]
 }
