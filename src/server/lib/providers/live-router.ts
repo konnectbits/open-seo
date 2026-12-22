@@ -139,6 +139,11 @@ async function loadLiveRoutingState(): Promise<LiveRoutingState> {
         "client_hybridapi_enabled",
         DEFAULT_COMPLIANCE_FLAGS.clientHybridApiEnabled,
       ),
+      clientSocialApisEnabled: parseBoolSetting(
+        settingsRows,
+        "client_social_apis_enabled",
+        DEFAULT_COMPLIANCE_FLAGS.clientSocialApisEnabled,
+      ),
     },
     rules,
     hasDataforseo: Boolean(dfsKey || tregKey),

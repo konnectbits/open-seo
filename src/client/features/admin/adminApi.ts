@@ -46,6 +46,7 @@ export interface AdminOverviewResponse {
       clientMcpEnabled: boolean;
       clientRawExportsEnabled: boolean;
       clientHybridApiEnabled: boolean;
+      clientSocialApisEnabled: boolean;
     };
     dailySpendCapUsd: number;
     monthlySpendCapUsd: number;

@@ -25,6 +25,7 @@ import { Route as AppAiRouteImport } from './routes/_app/ai'
 import { Route as AppBillingRouteImport } from './routes/_app/billing'
 import { Route as AppProjectsRouteImport } from './routes/_app/projects'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSocialRouteImport } from './routes/_app/social'
 import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppWrappedRouteImport } from './routes/_app/wrapped'
 import { Route as AuthSignInRouteImport } from './routes/_auth.sign-in'
@@ -165,6 +166,11 @@ const AppProjectsRoute = AppProjectsRouteImport.update({
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSocialRoute = AppSocialRouteImport.update({
+  id: '/social',
+  path: '/social',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSupportRoute = AppSupportRouteImport.update({
@@ -514,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/billing': typeof AppBillingRoute
   '/projects': typeof AppProjectsRoute
   '/settings': typeof AppSettingsRouteWithChildren
+  '/social': typeof AppSocialRoute
   '/support': typeof AppSupportRoute
   '/wrapped': typeof AppWrappedRoute
   '/sign-in': typeof AuthSignInRoute
@@ -590,6 +597,7 @@ export interface FileRoutesByTo {
   '/ai': typeof AppAiRoute
   '/billing': typeof AppBillingRoute
   '/projects': typeof AppProjectsRoute
+  '/social': typeof AppSocialRoute
   '/support': typeof AppSupportRoute
   '/wrapped': typeof AppWrappedRoute
   '/sign-in': typeof AuthSignInRoute
@@ -665,6 +673,7 @@ export interface FileRoutesById {
   '/_app/billing': typeof AppBillingRoute
   '/_app/projects': typeof AppProjectsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
+  '/_app/social': typeof AppSocialRoute
   '/_app/support': typeof AppSupportRoute
   '/_app/wrapped': typeof AppWrappedRoute
   '/_auth/sign-in': typeof AuthSignInRoute
@@ -745,6 +754,7 @@ export interface FileRouteTypes {
     | '/billing'
     | '/projects'
     | '/settings'
+    | '/social'
     | '/support'
     | '/wrapped'
     | '/sign-in'
@@ -821,6 +831,7 @@ export interface FileRouteTypes {
     | '/ai'
     | '/billing'
     | '/projects'
+    | '/social'
     | '/support'
     | '/wrapped'
     | '/sign-in'
@@ -895,6 +906,7 @@ export interface FileRouteTypes {
     | '/_app/billing'
     | '/_app/projects'
     | '/_app/settings'
+    | '/_app/social'
     | '/_app/support'
     | '/_app/wrapped'
     | '/_auth/sign-in'
@@ -1104,6 +1116,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/social': {
+      id: '/_app/social'
+      path: '/social'
+      fullPath: '/social'
+      preLoaderRoute: typeof AppSocialRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/support': {
@@ -1681,6 +1700,7 @@ interface AppRouteRouteChildren {
   AppBillingRoute: typeof AppBillingRoute
   AppProjectsRoute: typeof AppProjectsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
+  AppSocialRoute: typeof AppSocialRoute
   AppSupportRoute: typeof AppSupportRoute
   AppWrappedRoute: typeof AppWrappedRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -1697,6 +1717,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBillingRoute: AppBillingRoute,
   AppProjectsRoute: AppProjectsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
+  AppSocialRoute: AppSocialRoute,
   AppSupportRoute: AppSupportRoute,
   AppWrappedRoute: AppWrappedRoute,
   AppIndexRoute: AppIndexRoute,

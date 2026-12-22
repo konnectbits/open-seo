@@ -71,6 +71,11 @@ export function PlatformAdminConsole() {
     "client_hybridapi_enabled",
     data?.defaults.compliance.clientHybridApiEnabled ?? false,
   );
+  const socialApisEnabled = readSettingBoolean(
+    settings,
+    "client_social_apis_enabled",
+    data?.defaults.compliance.clientSocialApisEnabled ?? false,
+  );
   const dailyCap = readSettingNumber(
     settings,
     "platform_daily_spend_cap_usd",
@@ -129,10 +134,17 @@ export function PlatformAdminConsole() {
           {[
             {
               key: "client_hybridapi_enabled",
-              label: "Client HybridAPI Routing",
+              label: "Client HybridAPI Routing (SEO, Maps & Scraping)",
               detail:
-                "Routes non-admin client traffic to HybridAPI where configured.",
+                "Routes client Google SEO, Google Maps, and Web Scraping traffic to HybridAPI where configured.",
               checked: hybridApiEnabled,
+            },
+            {
+              key: "client_social_apis_enabled",
+              label: "Client Social APIs (Instagram, TikTok, X, YouTube)",
+              detail:
+                "Independent kill-switch for Pro & Agency /social lookups. Pause social without affecting SEO or Maps.",
+              checked: socialApisEnabled,
             },
             {
               key: "client_mcp_enabled",

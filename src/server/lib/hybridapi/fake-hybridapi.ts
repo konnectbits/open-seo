@@ -63,6 +63,7 @@ function buildFixture(
       }));
       return { query, totalResults: 123456, pagesFetched, results };
     }
+    case "/v1/seo/keywords":
     case "/v1/seo/keywords/overview":
     case "/v1/seo/keywords/ideas":
     case "/v1/seo/keywords/related": {
@@ -81,6 +82,7 @@ function buildFixture(
         })),
       };
     }
+    case "/v1/seo/domain/overview":
     case "/v1/seo/domain/rank-overview":
       return {
         target: typeof body.domain === "string" ? body.domain : "example.com",
@@ -101,6 +103,7 @@ function buildFixture(
           },
         ],
       };
+    case "/v1/seo/domain/top-pages":
     case "/v1/seo/domain/pages":
       return {
         totalCount: 1,
@@ -191,6 +194,73 @@ function buildFixture(
         accessibility: 96,
         bestPractices: 100,
         seo: 98,
+      };
+    case "/v1/maps/search":
+      return {
+        places: [
+          {
+            place_id: "ChIJ_lagos_1",
+            name: "BitSEO Agency Lagos",
+            address: "Victoria Island, Lagos, Nigeria",
+            rating: 4.9,
+            reviews_count: 142,
+            category: "Marketing Agency",
+          },
+        ],
+      };
+    case "/v1/scrape":
+    case "/v1/scrape/js":
+      return {
+        url: typeof body.url === "string" ? body.url : "https://example.com",
+        html: "<html><head><title>Scraped Page</title></head><body><h1>Hello</h1></body></html>",
+        markdown: "# Hello\nScraped content from HybridAPI.",
+      };
+    case "/v1/instagram/user":
+      return {
+        username: typeof body.username === "string" ? body.username : "bitseo",
+        full_name: "BitSEO Nigeria",
+        followers: 24500,
+        following: 310,
+        posts_count: 184,
+        verified: true,
+        biography: "SEO & Growth Intelligence for African teams.",
+      };
+    case "/v1/tiktok/search":
+      return {
+        videos: [
+          {
+            id: "tt_1",
+            author: "bitseo_ng",
+            description: "How to rank #1 on Google Nigeria",
+            views: 48200,
+            likes: 3100,
+          },
+        ],
+      };
+    case "/v1/twitter/user-tweets":
+    case "/v1/twitter/search":
+      return {
+        tweets: [
+          {
+            id: "tw_1",
+            author: "bitseo",
+            text: "Local SEO & AI Visibility tips for 2026.",
+            likes: 120,
+            retweets: 34,
+          },
+        ],
+      };
+    case "/v1/youtube/search":
+      return {
+        videos: [
+          {
+            id: "yt_1",
+            title: "Complete SEO Tutorial for Nigerian Businesses",
+            channel: "BitSEO Academy",
+            views: 19400,
+            url: "https://www.youtube.com/watch?v=yt_1",
+          },
+        ],
       };
     default:
       return {};

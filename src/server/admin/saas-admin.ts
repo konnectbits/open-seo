@@ -62,6 +62,7 @@ const adminActionSchema = z.discriminatedUnion("action", [
       "client_mcp_enabled",
       "client_raw_exports_enabled",
       "client_hybridapi_enabled",
+      "client_social_apis_enabled",
       "platform_daily_spend_cap_usd",
       "platform_monthly_spend_cap_usd",
     ]),

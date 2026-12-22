@@ -161,6 +161,11 @@ export function getProjectNavGroups(
           params,
           icon: LinkIcon,
         },
+        {
+          label: "Social & Maps",
+          to: "/social",
+          icon: MapPinIcon,
+        },
       ]),
     },
   ];

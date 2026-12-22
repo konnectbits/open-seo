@@ -6,11 +6,14 @@
 export type HybridApiEndpoint =
   | "/v1/serp/google"
   | "/v1/serp/google-ai-mode"
+  | "/v1/seo/keywords"
   | "/v1/seo/keywords/overview"
   | "/v1/seo/keywords/ideas"
   | "/v1/seo/keywords/related"
+  | "/v1/seo/domain/overview"
   | "/v1/seo/domain/rank-overview"
   | "/v1/seo/domain/keywords"
+  | "/v1/seo/domain/top-pages"
   | "/v1/seo/domain/pages"
   | "/v1/seo/competitors/serp"
   | "/v1/seo/backlinks/summary"
@@ -18,7 +21,34 @@ export type HybridApiEndpoint =
   | "/v1/seo/backlinks/referring-domains"
   | "/v1/seo/backlinks/pages"
   | "/v1/seo/backlinks/history"
+  | "/v1/seo/onpage/instant"
   | "/v1/seo/onpage/lighthouse"
+  | "/v1/seo/ai/chatgpt"
+  | "/v1/maps/search"
+  | "/v1/maps/details"
+  | "/v1/maps/reviews"
+  | "/v1/scrape"
+  | "/v1/scrape/js"
+  | "/v1/scrape/stealth"
+  | "/v1/scrape/extract"
+  | "/v1/scrape/screenshot"
+  | "/v1/instagram/user"
+  | "/v1/instagram/search"
+  | "/v1/instagram/hashtag"
+  | "/v1/instagram/user-posts"
+  | "/v1/instagram/user-reels"
+  | "/v1/instagram/post"
+  | "/v1/tiktok/search"
+  | "/v1/tiktok/search-user"
+  | "/v1/tiktok/user-posts"
+  | "/v1/tiktok/challenge-videos"
+  | "/v1/twitter/user-tweets"
+  | "/v1/twitter/users"
+  | "/v1/twitter/search"
+  | "/v1/youtube/search"
+  | "/v1/youtube/transcript"
+  | "/v1/youtube/related"
+  | "/v1/youtube/channel-playlists"
   | "/v1/account/balance";
 
 export type HybridPriceRule =
@@ -64,11 +94,14 @@ export const HYBRIDAPI_PRICING: Readonly<
 > = {
   "/v1/serp/google": SERP_PAGES,
   "/v1/serp/google-ai-mode": flat(0.01),
+  "/v1/seo/keywords": volume(0.03, 0.03, true),
   "/v1/seo/keywords/overview": volume(0.03, 0.03, true),
   "/v1/seo/keywords/ideas": volume(0.03, 0.03),
   "/v1/seo/keywords/related": volume(0.03, 0.03, true),
+  "/v1/seo/domain/overview": flat(0.04),
   "/v1/seo/domain/rank-overview": flat(0.04),
   "/v1/seo/domain/keywords": volume(0.03, 0.03),
+  "/v1/seo/domain/top-pages": volume(0.03, 0.03),
   "/v1/seo/domain/pages": volume(0.03, 0.03),
   "/v1/seo/competitors/serp": volume(0.03, 0.03),
   "/v1/seo/backlinks/summary": flat(0.05),
@@ -76,7 +109,34 @@ export const HYBRIDAPI_PRICING: Readonly<
   "/v1/seo/backlinks/referring-domains": volume(0.05, 0.01),
   "/v1/seo/backlinks/pages": volume(0.05, 0.01),
   "/v1/seo/backlinks/history": flat(0.05),
+  "/v1/seo/onpage/instant": flat(0.02),
   "/v1/seo/onpage/lighthouse": flat(0.05),
+  "/v1/seo/ai/chatgpt": flat(0.02),
+  "/v1/maps/search": flat(0.01),
+  "/v1/maps/details": flat(0.01),
+  "/v1/maps/reviews": flat(0.01),
+  "/v1/scrape": flat(0.01),
+  "/v1/scrape/js": flat(0.02),
+  "/v1/scrape/stealth": flat(0.03),
+  "/v1/scrape/extract": flat(0.01),
+  "/v1/scrape/screenshot": flat(0.02),
+  "/v1/instagram/user": flat(0.01),
+  "/v1/instagram/search": flat(0.01),
+  "/v1/instagram/hashtag": flat(0.01),
+  "/v1/instagram/user-posts": flat(0.01),
+  "/v1/instagram/user-reels": flat(0.01),
+  "/v1/instagram/post": flat(0.01),
+  "/v1/tiktok/search": flat(0.01),
+  "/v1/tiktok/search-user": flat(0.01),
+  "/v1/tiktok/user-posts": flat(0.01),
+  "/v1/tiktok/challenge-videos": flat(0.01),
+  "/v1/twitter/user-tweets": flat(0.01),
+  "/v1/twitter/users": flat(0.01),
+  "/v1/twitter/search": flat(0.01),
+  "/v1/youtube/search": flat(0.01),
+  "/v1/youtube/transcript": flat(0.01),
+  "/v1/youtube/related": flat(0.01),
+  "/v1/youtube/channel-playlists": flat(0.01),
   "/v1/account/balance": { kind: "free" },
 };
 

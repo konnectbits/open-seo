@@ -97,14 +97,46 @@ async function fetchText(
   }
   if (!contextUsage) return null;
   const contextFetch = await getContextFetch();
-  if (!contextFetch) return null;
+  if (contextFetch) {
+    try {
+      return (
+        await RenderedPageService.renderPage(current, {
+          contextFetch,
+          usage: contextUsage,
+        })
+      ).html;
+    } catch {
+      return null;
+    }
+  }
+  return renderViaHybridScrapeFallback(current);
+}
+
+async function renderViaHybridScrapeFallback(
+  url: string,
+): Promise<string | null> {
   try {
-    return (
-      await RenderedPageService.renderPage(current, {
-        contextFetch,
-        usage: contextUsage,
-      })
-    ).html;
+    const [{ getPlatformSecretValue }, { createHybridApiClient }] =
+      await Promise.all([
+        import("@/server/lib/platform-secrets"),
+        import("@/server/lib/hybridapi/client"),
+      ]);
+    const apiKey = (await getPlatformSecretValue("HYBRIDAPI_API_KEY"))?.trim();
+    if (!apiKey) return null;
+    const baseUrl = (
+      await getPlatformSecretValue("HYBRIDAPI_BASE_URL")
+    )?.trim();
+    const client = createHybridApiClient({
+      apiKey,
+      baseUrl: baseUrl || undefined,
+    });
+    const res = await client.call("/v1/scrape/js", { url });
+    const html = res.data.html;
+    if (typeof html === "string" && html.length > 0) return html;
+    const markdown = res.data.markdown;
+    return typeof markdown === "string" && markdown.length > 0
+      ? markdown
+      : null;
   } catch {
     return null;
   }

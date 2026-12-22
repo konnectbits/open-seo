@@ -8,15 +8,22 @@ export interface ComplianceFlags {
   clientRawExportsEnabled: boolean;
   /** HybridAPI terms do not confirm SaaS display rights yet. Default OFF for clients. */
   clientHybridApiEnabled: boolean;
+  /** Separate kill-switch for Social APIs (Instagram, TikTok, Twitter/X, YouTube). Default OFF. */
+  clientSocialApisEnabled: boolean;
 }
 
 export const DEFAULT_COMPLIANCE_FLAGS: ComplianceFlags = {
   clientMcpEnabled: false,
   clientRawExportsEnabled: false,
   clientHybridApiEnabled: false,
+  clientSocialApisEnabled: false,
 };
 
-export type ComplianceSurface = "mcp" | "raw_exports" | "hybridapi";
+export type ComplianceSurface =
+  | "mcp"
+  | "raw_exports"
+  | "hybridapi"
+  | "social_apis";
 
 export async function isPlatformAdminEmail(
   email: string | null | undefined,
@@ -51,6 +58,8 @@ export function isComplianceSurfaceAllowed(
       return flags.clientRawExportsEnabled;
     case "hybridapi":
       return flags.clientHybridApiEnabled;
+    case "social_apis":
+      return flags.clientSocialApisEnabled;
   }
 }
 

@@ -33,6 +33,10 @@ import {
   SAAS_ADMIN_PATH,
 } from "@/server/admin/saas-admin";
 import {
+  handleSocialApiRequest,
+  SOCIAL_API_PATH,
+} from "@/server/features/social/hybrid-social";
+import {
   LOOPS_WEBHOOK_PATH,
   handleLoopsWebhookRequest,
 } from "@/server/email/loops-webhook";
@@ -186,6 +190,10 @@ async function handleAppRequest(
 
   if (isHostedAuthMode(authMode) && pathname === SAAS_ADMIN_PATH) {
     return handleSaasAdminRequest(publicRequest);
+  }
+
+  if (pathname === SOCIAL_API_PATH) {
+    return handleSocialApiRequest(publicRequest);
   }
 
   if (isHostedAuthMode(authMode) && pathname === LOOPS_WEBHOOK_PATH) {

@@ -30,12 +30,12 @@ const FEATURE_TO_HYBRID_ENDPOINT: Partial<
 > = {
   organic_serp: "/v1/serp/google",
   rank_tracking: "/v1/serp/google",
-  keyword_metrics: "/v1/seo/keywords/overview",
+  keyword_metrics: "/v1/seo/keywords",
   keyword_ideas: "/v1/seo/keywords/ideas",
   keyword_related: "/v1/seo/keywords/related",
-  domain_overview: "/v1/seo/domain/rank-overview",
+  domain_overview: "/v1/seo/domain/overview",
   domain_ranked_keywords: "/v1/seo/domain/keywords",
-  domain_relevant_pages: "/v1/seo/domain/pages",
+  domain_relevant_pages: "/v1/seo/domain/top-pages",
   serp_competitors: "/v1/seo/competitors/serp",
   backlinks_summary: "/v1/seo/backlinks/summary",
   backlinks_list: "/v1/seo/backlinks/list",
@@ -116,7 +116,7 @@ export function createHybridApiSeoProvider(
     },
 
     async keywordOverview(input) {
-      const res = await client.call("/v1/seo/keywords/overview", {
+      const res = await client.call("/v1/seo/keywords", {
         keywords: input.keywords,
         location_code: input.locationCode,
         language_code: input.languageCode,
@@ -222,8 +222,9 @@ export function createHybridApiSeoProvider(
     },
 
     async domainOverview(input) {
-      const res = await client.call("/v1/seo/domain/rank-overview", {
+      const res = await client.call("/v1/seo/domain/overview", {
         domain: input.target,
+        target: input.target,
         location_code: input.locationCode,
         language_code: input.languageCode,
       });
@@ -268,8 +269,9 @@ export function createHybridApiSeoProvider(
     },
 
     async domainRelevantPages(input) {
-      const res = await client.call("/v1/seo/domain/pages", {
+      const res = await client.call("/v1/seo/domain/top-pages", {
         domain: input.target,
+        target: input.target,
         location_code: input.locationCode,
         language_code: input.languageCode,
         limit: input.limit,
