@@ -109,16 +109,20 @@ export async function processPaystackWebhookEvent(
   switch (payload.event) {
     case "charge.success": {
       if (!orgId) break;
-      const amountKobo = typeof data.amount === "number" ? data.amount : 0;
+      const currency = (data.currency ?? "").trim().toUpperCase();
+      if (currency !== "NGN") break;
+      const amountKobo =
+        typeof data.amount === "number" && Number.isFinite(data.amount)
+          ? Math.floor(data.amount)
+          : 0;
+      if (amountKobo <= 0) break;
       const externalRef = data.reference ?? eventId;
       if (data.metadata?.type === "topup") {
+        // Derive credits strictly from verified paid kobo amount — never trust metadata.credits.
         const matchedPack = BITSEO_NAIRA_TOPUPS.find(
           (pack) => pack.priceKobo === amountKobo,
         );
-        const credits =
-          typeof data.metadata.credits === "number" && data.metadata.credits > 0
-            ? Math.floor(data.metadata.credits)
-            : (matchedPack?.credits ?? 0);
+        const credits = matchedPack?.credits ?? 0;
         if (credits > 0) {
           await store.grantTopUp({
             organizationId: orgId,
@@ -130,6 +134,7 @@ export async function processPaystackWebhookEvent(
         }
       } else {
         const plan = getNairaPlan(data.metadata?.planId ?? "starter");
+        if (plan.priceKobo <= 0 || amountKobo < plan.priceKobo) break;
         const periodEnd = new Date(now.getTime() + 30 * 86_400_000);
         await store.activateSubscription({
           organizationId: orgId,

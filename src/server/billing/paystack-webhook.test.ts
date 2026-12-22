@@ -170,6 +170,7 @@ describe("PR 4: Paystack Naira billing, plans, HMAC-SHA512 & webhook idempotency
       data: {
         reference: "ref_sub_001",
         amount: 2_000_000,
+        currency: "NGN",
         metadata: {
           organizationId: "org_ng_1",
           type: "subscription" as const,
@@ -190,6 +191,7 @@ describe("PR 4: Paystack Naira billing, plans, HMAC-SHA512 & webhook idempotency
       data: {
         reference: "ref_topup_001",
         amount: 1_500_000,
+        currency: "NGN",
         metadata: {
           organizationId: "org_ng_1",
           type: "topup" as const,

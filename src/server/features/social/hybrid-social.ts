@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { z } from "zod";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import {
   DEFAULT_COMPLIANCE_FLAGS,
@@ -11,6 +10,15 @@ import {
 } from "@/server/lib/hybridapi/client";
 import type { HybridApiEndpoint } from "@/server/lib/hybridapi/pricing";
 import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
+import {
+  assertSameOriginPost,
+  isSafePublicHttpsUrl,
+} from "@/server/lib/security-guards";
+import {
+  resolveSocialEndpoint,
+  socialQuerySchema,
+  type SocialQueryInput,
+} from "./hybrid-social-endpoints";
 
 export const SOCIAL_API_PATH = "/api/social/query";
 
@@ -20,123 +28,6 @@ const MAX_CACHE_ENTRIES = 250;
 const SOCIAL_PLATFORMS = new Set(["instagram", "tiktok", "twitter", "youtube"]);
 const SOCIAL_ALLOWED_PLANS = new Set(["pro", "agency"]);
 const STARTER_ALLOWED_PLANS = new Set(["starter", "pro", "agency"]);
-
-export const socialQuerySchema = z.object({
-  platform: z.enum([
-    "instagram",
-    "tiktok",
-    "twitter",
-    "youtube",
-    "maps",
-    "scrape",
-  ]),
-  action: z.string().trim().min(1).max(60),
-  query: z.string().trim().min(1).max(500),
-});
-
-export type SocialQueryInput = z.infer<typeof socialQuerySchema>;
-
-interface EndpointResolution {
-  endpoint: HybridApiEndpoint;
-  body: Record<string, unknown>;
-}
-
-function resolveEndpoint(input: SocialQueryInput): EndpointResolution | null {
-  const q = input.query.trim();
-  const handle = q.replace(/^@/, "");
-  const tag = q.replace(/^#/, "");
-
-  switch (input.platform) {
-    case "instagram":
-      switch (input.action) {
-        case "user":
-          return { endpoint: "/v1/instagram/user", body: { username: handle } };
-        case "search":
-          return { endpoint: "/v1/instagram/search", body: { query: q } };
-        case "hashtag":
-          return { endpoint: "/v1/instagram/hashtag", body: { hashtag: tag } };
-        case "user_posts":
-          return {
-            endpoint: "/v1/instagram/user-posts",
-            body: { username: handle },
-          };
-        case "user_reels":
-          return {
-            endpoint: "/v1/instagram/user-reels",
-            body: { username: handle },
-          };
-        default:
-          return null;
-      }
-    case "tiktok":
-      switch (input.action) {
-        case "search":
-          return { endpoint: "/v1/tiktok/search", body: { query: q } };
-        case "search_user":
-          return {
-            endpoint: "/v1/tiktok/search-user",
-            body: { query: handle },
-          };
-        case "user_posts":
-          return {
-            endpoint: "/v1/tiktok/user-posts",
-            body: { username: handle },
-          };
-        case "challenge":
-          return {
-            endpoint: "/v1/tiktok/challenge-videos",
-            body: { challenge: tag },
-          };
-        default:
-          return null;
-      }
-    case "twitter":
-      switch (input.action) {
-        case "user_tweets":
-          return {
-            endpoint: "/v1/twitter/user-tweets",
-            body: { username: handle },
-          };
-        case "search":
-          return { endpoint: "/v1/twitter/search", body: { query: q } };
-        default:
-          return null;
-      }
-    case "youtube":
-      switch (input.action) {
-        case "search":
-          return { endpoint: "/v1/youtube/search", body: { query: q } };
-        case "transcript":
-          return { endpoint: "/v1/youtube/transcript", body: { video_id: q } };
-        case "related":
-          return { endpoint: "/v1/youtube/related", body: { video_id: q } };
-        default:
-          return null;
-      }
-    case "maps":
-      switch (input.action) {
-        case "search":
-          return { endpoint: "/v1/maps/search", body: { query: q } };
-        case "details":
-          return { endpoint: "/v1/maps/details", body: { place_id: q } };
-        case "reviews":
-          return { endpoint: "/v1/maps/reviews", body: { place_id: q } };
-        default:
-          return null;
-      }
-    case "scrape":
-      switch (input.action) {
-        case "markdown":
-          return { endpoint: "/v1/scrape", body: { url: q } };
-        case "js":
-          return { endpoint: "/v1/scrape/js", body: { url: q } };
-        case "screenshot":
-          return { endpoint: "/v1/scrape/screenshot", body: { url: q } };
-        default:
-          return null;
-      }
-  }
-}
 
 interface CacheEntry {
   expiresAt: number;
@@ -158,6 +49,7 @@ export interface SocialQueryActor {
   organizationId: string;
   planId: string;
   isPlatformAdmin: boolean;
+  suspended?: boolean;
 }
 
 export interface SocialQueryFlags {
@@ -193,6 +85,14 @@ export async function executeSocialQuery(
   const isSocial = SOCIAL_PLATFORMS.has(input.platform);
 
   if (!actor.isPlatformAdmin) {
+    if (actor.suspended) {
+      return {
+        ok: false,
+        status: 403,
+        code: "ORG_SUSPENDED",
+        error: "This organization is currently suspended. Contact support.",
+      };
+    }
     if (isSocial && !deps.flags.clientSocialApisEnabled) {
       return {
         ok: false,
@@ -226,7 +126,17 @@ export async function executeSocialQuery(
     }
   }
 
-  const resolved = resolveEndpoint(input);
+  if (input.platform === "scrape" && !isSafePublicHttpsUrl(input.query)) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_URL",
+      error:
+        "Web Inspector only accepts public HTTPS URLs (private or loopback hosts are blocked).",
+    };
+  }
+
+  const resolved = resolveSocialEndpoint(input);
   if (!resolved) {
     return {
       ok: false,
@@ -285,16 +195,22 @@ export async function executeSocialQuery(
 async function loadRuntimeFlagsAndPlan(organizationId: string): Promise<{
   flags: SocialQueryFlags;
   planId: string;
+  suspended: boolean;
 }> {
-  const [{ db }, { billingSubscriptions, platformSettings }] =
+  const [{ db }, { billingSubscriptions, orgCreditWallets, platformSettings }] =
     await Promise.all([import("@/db"), import("@/db/schema")]);
 
-  const [settingsRows, subRows] = await Promise.all([
+  const [settingsRows, subRows, walletRows] = await Promise.all([
     db.select().from(platformSettings).limit(100),
     db
       .select()
       .from(billingSubscriptions)
       .where(eq(billingSubscriptions.organizationId, organizationId))
+      .limit(1),
+    db
+      .select()
+      .from(orgCreditWallets)
+      .where(eq(orgCreditWallets.organizationId, organizationId))
       .limit(1),
   ]);
 
@@ -324,6 +240,7 @@ async function loadRuntimeFlagsAndPlan(organizationId: string): Promise<{
       ),
     },
     planId,
+    suspended: Boolean(walletRows[0]?.suspended),
   };
 }
 
@@ -333,6 +250,9 @@ export async function handleSocialApiRequest(
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
+
+  const csrfError = assertSameOriginPost(request);
+  if (csrfError) return csrfError;
 
   let auth;
   try {
@@ -367,7 +287,7 @@ export async function handleSocialApiRequest(
     );
   }
 
-  const [isPlatformAdmin, { flags, planId }, apiKey, baseUrl] =
+  const [isPlatformAdmin, { flags, planId, suspended }, apiKey, baseUrl] =
     await Promise.all([
       isPlatformAdminEmail(auth.userEmail),
       loadRuntimeFlagsAndPlan(auth.organizationId),
@@ -389,6 +309,7 @@ export async function handleSocialApiRequest(
         organizationId: auth.organizationId,
         planId,
         isPlatformAdmin,
+        suspended,
       },
       { flags, client },
     );
@@ -397,12 +318,16 @@ export async function handleSocialApiRequest(
     }
     return Response.json(result);
   } catch (error) {
+    console.error("social.upstream-error", {
+      platform: parsed.data.platform,
+      action: parsed.data.action,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return Response.json(
       {
         ok: false,
         code: "UPSTREAM_ERROR",
-        error:
-          error instanceof Error ? error.message : "HybridAPI request failed.",
+        error: "Upstream provider request failed. Please try again.",
       },
       { status: 502 },
     );

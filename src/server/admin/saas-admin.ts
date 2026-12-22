@@ -26,6 +26,7 @@ import {
   setPlatformSecretValue,
 } from "@/server/lib/platform-secrets";
 import { HYBRIDAPI_BOOTSTRAP_FEATURES } from "@/server/lib/providers/live-router";
+import { assertSameOriginPost } from "@/server/lib/security-guards";
 import { BRAND } from "@/shared/brand";
 import { testPlatformCredential } from "./credential-test";
 
@@ -135,6 +136,9 @@ export async function handleSaasAdminRequest(
   if (request.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }
+
+  const csrfError = assertSameOriginPost(request);
+  if (csrfError) return csrfError;
 
   let raw: unknown;
   try {

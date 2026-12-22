@@ -1,5 +1,6 @@
 import { DEFAULT_HYBRIDAPI_BASE_URL } from "@/server/lib/hybridapi/client";
 import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
+import { isSafePublicHttpsUrl } from "@/server/lib/security-guards";
 
 export type TestableCredentialKey =
   | "DATAFORSEO_API_KEY"
@@ -109,6 +110,17 @@ export async function testPlatformCredential(
       (await getPlatformSecretValue("HYBRIDAPI_BASE_URL"))?.trim() ||
       DEFAULT_HYBRIDAPI_BASE_URL
     ).replace(/\/+$/, "");
+
+    if (!isSafePublicHttpsUrl(baseUrl)) {
+      return {
+        ok: false,
+        key,
+        status: null,
+        latencyMs: 0,
+        message:
+          "HYBRIDAPI_BASE_URL must be a public HTTPS URL (private or loopback hosts are blocked).",
+      };
+    }
 
     const response = await fetch(`${baseUrl}/v1/health`, {
       method: "GET",
