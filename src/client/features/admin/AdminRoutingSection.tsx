@@ -10,7 +10,14 @@ const ROUTABLE_FEATURES = [
   "keyword_ideas",
   "keyword_related",
   "domain_overview",
+  "domain_ranked_keywords",
+  "domain_relevant_pages",
+  "serp_competitors",
   "backlinks_summary",
+  "backlinks_list",
+  "backlinks_referring_domains",
+  "backlinks_top_pages",
+  "backlinks_history",
   "lighthouse",
 ] as const;
 
@@ -18,12 +25,14 @@ interface AdminRoutingSectionProps {
   rules: AdminRoutingRule[];
   isPending: boolean;
   onSaveRule: (payload: Record<string, unknown>) => void;
+  onApplyHybridBootstrap: () => void;
 }
 
 export function AdminRoutingSection({
   rules,
   isPending,
   onSaveRule,
+  onApplyHybridBootstrap,
 }: AdminRoutingSectionProps) {
   const [feature, setFeature] = useState<string>("organic_serp");
   const [scope, setScope] = useState<"global" | "plan" | "organization">(
@@ -43,6 +52,26 @@ export function AdminRoutingSection({
       description="Precedence: Organization override > Plan override > Global default (*)."
     >
       <Panel className="space-y-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border/70 bg-muted/30 p-3">
+          <div>
+            <div className="text-xs font-medium text-foreground">
+              Starter Bootstrap Preset (YepAPI / HybridAPI First)
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Sets global routes for SERP, Keywords, Domain, Competitors, and
+              Backlinks to <code>hybridapi</code> (with <code>dataforseo</code>{" "}
+              fallback once funded) and enables Client HybridAPI Routing.
+            </p>
+          </div>
+          <Btn
+            size="sm"
+            variant="secondary"
+            disabled={isPending}
+            onClick={onApplyHybridBootstrap}
+          >
+            Bootstrap on HybridAPI
+          </Btn>
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-xs">
             <span className="text-muted-foreground">Feature</span>

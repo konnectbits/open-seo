@@ -86,6 +86,45 @@ function buildFixture(
         target: typeof body.domain === "string" ? body.domain : "example.com",
         organic: { keywords: 3120, traffic: 48210, trafficCost: 91000 },
       };
+    case "/v1/seo/domain/keywords":
+      return {
+        totalCount: 1,
+        keywords: [
+          {
+            keyword: "seo tool",
+            volume: 2400,
+            cpc: 2.1,
+            difficulty: 35,
+            position: 4,
+            traffic: 320,
+            url: "https://example.com/seo-tool",
+          },
+        ],
+      };
+    case "/v1/seo/domain/pages":
+      return {
+        totalCount: 1,
+        pages: [
+          {
+            url: "https://example.com/seo-tool",
+            traffic: 1420,
+            keywords: 48,
+          },
+        ],
+      };
+    case "/v1/seo/competitors/serp":
+      return {
+        competitors: [
+          {
+            domain: "competitor.example",
+            avgPosition: 5.2,
+            medianPosition: 4,
+            visibility: 0.42,
+            traffic: 18500,
+            keywords: 210,
+          },
+        ],
+      };
     case "/v1/seo/backlinks/summary":
       return {
         target: typeof body.target === "string" ? body.target : "example.com",
@@ -95,6 +134,55 @@ function buildFixture(
         brokenBacklinks: 140,
         spamScore: 7,
         rank: 62,
+      };
+    case "/v1/seo/backlinks/list":
+      return {
+        totalCount: 1,
+        backlinks: [
+          {
+            domainFrom: "blog.example",
+            urlFrom: "https://blog.example/post",
+            urlTo: "https://example.com/",
+            anchor: "Example",
+            dofollow: true,
+            rank: 54,
+          },
+        ],
+      };
+    case "/v1/seo/backlinks/referring-domains":
+      return {
+        totalCount: 1,
+        domains: [
+          {
+            domain: "blog.example",
+            backlinks: 12,
+            referringPages: 4,
+            rank: 54,
+          },
+        ],
+      };
+    case "/v1/seo/backlinks/pages":
+      return {
+        totalCount: 1,
+        pages: [
+          {
+            page: "https://example.com/",
+            backlinks: 240,
+            referringDomains: 85,
+            rank: 62,
+          },
+        ],
+      };
+    case "/v1/seo/backlinks/history":
+      return {
+        history: [
+          {
+            date: "2026-12-01",
+            rank: 62,
+            backlinks: 15400,
+            referringDomains: 1280,
+          },
+        ],
       };
     case "/v1/seo/onpage/lighthouse":
       return {

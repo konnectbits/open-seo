@@ -8,6 +8,21 @@ import {
   estimateHybridApiUsd,
   type HybridApiEndpoint,
 } from "@/server/lib/hybridapi/pricing";
+import {
+  asArray,
+  asRecord,
+  mapBacklinksHistory,
+  mapBacklinksList,
+  mapBacklinksTopPages,
+  mapRankedKeywords,
+  mapReferringDomains,
+  mapRelevantPages,
+  mapSerpCompetitors,
+  num,
+  optNum,
+  optStr,
+  str,
+} from "./hybridapi-mappers";
 import type { ProviderFailureKind, SeoDataProvider, SeoFeature } from "./types";
 
 const FEATURE_TO_HYBRID_ENDPOINT: Partial<
@@ -27,36 +42,7 @@ const FEATURE_TO_HYBRID_ENDPOINT: Partial<
   backlinks_referring_domains: "/v1/seo/backlinks/referring-domains",
   backlinks_top_pages: "/v1/seo/backlinks/pages",
   backlinks_history: "/v1/seo/backlinks/history",
-  lighthouse: "/v1/seo/onpage/lighthouse",
 };
-
-function asRecord(value: unknown): Record<string, unknown> {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    return Object.fromEntries(Object.entries(value));
-  }
-  return {};
-}
-
-function asArray(value: unknown): Record<string, unknown>[] {
-  if (!Array.isArray(value)) return [];
-  return value.map((item) => asRecord(item));
-}
-
-function num(value: unknown, fallback = 0): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
-function optNum(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function str(value: unknown, fallback = ""): string {
-  return typeof value === "string" ? value : fallback;
-}
-
-function optStr(value: unknown): string | null {
-  return typeof value === "string" && value !== "" ? value : null;
-}
 
 function classifyHybridApiError(error: unknown): ProviderFailureKind {
   if (error instanceof HybridApiError) {
@@ -262,16 +248,60 @@ export function createHybridApiSeoProvider(
       };
     },
 
-    async domainRankedKeywords() {
-      return unsupportedHybridFeature("domain_ranked_keywords");
+    async domainRankedKeywords(input) {
+      const res = await client.call("/v1/seo/domain/keywords", {
+        domain: input.target,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapRankedKeywords(res.data),
+        billing: {
+          path: ["v1", "seo", "domain", "keywords"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
-    async domainRelevantPages() {
-      return unsupportedHybridFeature("domain_relevant_pages");
+    async domainRelevantPages(input) {
+      const res = await client.call("/v1/seo/domain/pages", {
+        domain: input.target,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapRelevantPages(res.data),
+        billing: {
+          path: ["v1", "seo", "domain", "pages"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
-    async serpCompetitors() {
-      return unsupportedHybridFeature("serp_competitors");
+    async serpCompetitors(input) {
+      const res = await client.call("/v1/seo/competitors/serp", {
+        keywords: input.keywords,
+        location_code: input.locationCode,
+        language_code: input.languageCode,
+        limit: input.limit,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapSerpCompetitors(res.data),
+        billing: {
+          path: ["v1", "seo", "competitors", "serp"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
     async backlinksSummary(input) {
@@ -297,20 +327,72 @@ export function createHybridApiSeoProvider(
       };
     },
 
-    async backlinksList() {
-      return unsupportedHybridFeature("backlinks_list");
+    async backlinksList(input) {
+      const res = await client.call("/v1/seo/backlinks/list", {
+        target: input.target,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapBacklinksList(res.data),
+        billing: {
+          path: ["v1", "seo", "backlinks", "list"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
-    async backlinksReferringDomains() {
-      return unsupportedHybridFeature("backlinks_referring_domains");
+    async backlinksReferringDomains(input) {
+      const res = await client.call("/v1/seo/backlinks/referring-domains", {
+        target: input.target,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapReferringDomains(res.data),
+        billing: {
+          path: ["v1", "seo", "backlinks", "referring-domains"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
-    async backlinksTopPages() {
-      return unsupportedHybridFeature("backlinks_top_pages");
+    async backlinksTopPages(input) {
+      const res = await client.call("/v1/seo/backlinks/pages", {
+        target: input.target,
+        limit: input.limit,
+        offset: input.offset,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapBacklinksTopPages(res.data),
+        billing: {
+          path: ["v1", "seo", "backlinks", "pages"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
-    async backlinksHistory() {
-      return unsupportedHybridFeature("backlinks_history");
+    async backlinksHistory(input) {
+      const res = await client.call("/v1/seo/backlinks/history", {
+        target: input.target,
+        date_from: input.dateFrom,
+        date_to: input.dateTo,
+      });
+      return {
+        provider: "hybridapi",
+        data: mapBacklinksHistory(res.data),
+        billing: {
+          path: ["v1", "seo", "backlinks", "history"],
+          costUsd: res.costUsd,
+          costEstimated: true,
+        },
+      };
     },
 
     async lighthouse() {

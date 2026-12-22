@@ -23,7 +23,8 @@ import type {
 } from "./dataforseo/serp";
 import { DataforseoChargedTaskError } from "./dataforseo/envelope";
 import { AppError } from "./errors";
-import { runRoutedSeoFeature } from "./providers/registry";
+import { getPlatformSecretValue } from "./platform-secrets";
+import { executeLiveRoutedFeature } from "./providers/live-router";
 import { chooseSerpProvider, type SerpProvider } from "./serp-provider";
 import { supportsCloroSerp } from "./serp-results";
 
@@ -49,10 +50,9 @@ interface OrganicSerps {
 const providers = {
   dataforseo: {
     live: (query) =>
-      runRoutedSeoFeature({
+      executeLiveRoutedFeature({
         feature: "organic_serp",
         organizationId: "default",
-        pinnedProvider: "dataforseo",
         params: query,
         run: (provider) => provider.organicSerp(query),
       }),
@@ -113,7 +113,14 @@ export async function keywordSerps(
   customer: BillingCustomerContext,
   onBilled?: Billed,
 ) {
-  const selected = await chooseSerpProvider();
+  const [selected, hasHybrid, hasDfs, hasTreg] = await Promise.all([
+    chooseSerpProvider(),
+    getPlatformSecretValue("HYBRIDAPI_API_KEY"),
+    getPlatformSecretValue("DATAFORSEO_API_KEY"),
+    getPlatformSecretValue("TREG_API_TOKEN"),
+  ]);
+  const useHybridLive =
+    selected !== "cloro" && Boolean(hasHybrid) && !hasDfs && !hasTreg;
   return {
     post: (queries: SerpTaskQuery[]) =>
       providers.dataforseo.keywords(customer, queries, onBilled),
@@ -126,7 +133,24 @@ export async function keywordSerps(
             fetch: (queries: SerpTaskQuery[]) =>
               providers[selected].keywords(customer, queries, onBilled),
           }
-        : undefined,
+        : useHybridLive
+          ? {
+              supports: (query: SerpTaskQuery) => !query.finalUrls,
+              fetch: (queries: SerpTaskQuery[]) =>
+                Promise.allSettled(
+                  queries.map(async (query) => {
+                    const response = await executeLiveRoutedFeature({
+                      feature: "organic_serp",
+                      organizationId: customer.organizationId,
+                      params: query,
+                      run: (provider) => provider.organicSerp(query),
+                    });
+                    onBilled?.(response.billing.costUsd);
+                    return response.data;
+                  }),
+                ),
+            }
+          : undefined,
     collect: fetchSerpTaskResult,
   };
 }

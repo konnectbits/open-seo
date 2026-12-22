@@ -265,6 +265,9 @@ export function PlatformAdminConsole() {
         rules={data?.rules ?? []}
         isPending={action.isPending}
         onSaveRule={(payload) => action.mutate(payload)}
+        onApplyHybridBootstrap={() =>
+          action.mutate({ action: "apply_hybridapi_bootstrap_preset" })
+        }
       />
 
       <AdminWalletsSection

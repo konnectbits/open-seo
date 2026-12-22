@@ -1,21 +1,7 @@
-import {
-  assertWithinSpendCaps,
-  type SpendCapSnapshot,
-} from "@/server/billing/spend-caps";
 import { getPlatformSecretValue } from "@/server/lib/platform-secrets";
 import { dataforseoProvider } from "./dataforseo-provider";
 import { createHybridApiProviderFromEnv } from "./hybridapi-provider";
-import {
-  executeWithProviderFailover,
-  resolveProviderRoute,
-  type ProviderRoutingRule,
-  type ResolveProviderRouteInput,
-} from "./router";
-import type {
-  ProviderExecutionResult,
-  SeoDataProvider,
-  SeoProviderId,
-} from "./types";
+import type { SeoDataProvider, SeoProviderId } from "./types";
 
 const providers: Partial<Record<SeoProviderId, SeoDataProvider>> = {
   dataforseo: dataforseoProvider,
@@ -34,8 +20,9 @@ export function registerSeoDataProvider(provider: SeoDataProvider): void {
 }
 
 /**
- * Loads platform-configured SEO data providers from environment secrets
- * (`HYBRIDAPI_API_KEY` + optional `HYBRIDAPI_BASE_URL`). Platform keys only; no BYOK.
+ * Loads platform-configured SEO data providers from encrypted admin settings
+ * or environment secrets (`HYBRIDAPI_API_KEY` + optional `HYBRIDAPI_BASE_URL`).
+ * Platform keys only; no BYOK.
  */
 export async function getConfiguredSeoProviders(): Promise<
   Partial<Record<SeoProviderId, SeoDataProvider>>
@@ -54,19 +41,4 @@ export async function getConfiguredSeoProviders(): Promise<
     }
   }
   return result;
-}
-
-export async function runRoutedSeoFeature<T>(
-  input: Omit<ResolveProviderRouteInput, "providers"> & {
-    rules?: readonly ProviderRoutingRule[];
-    spendCapSnapshot?: SpendCapSnapshot;
-    run: (provider: SeoDataProvider) => Promise<ProviderExecutionResult<T>>;
-  },
-): Promise<ProviderExecutionResult<T>> {
-  const configured = await getConfiguredSeoProviders();
-  const route = resolveProviderRoute({ ...input, providers: configured });
-  if (input.spendCapSnapshot) {
-    assertWithinSpendCaps(input.spendCapSnapshot, route.estimatedUsd);
-  }
-  return executeWithProviderFailover({ route, run: input.run });
 }

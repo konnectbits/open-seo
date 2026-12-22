@@ -1,7 +1,24 @@
 import { useState } from "react";
 import { Btn, Panel, SectionMessage } from "@/client/components/optic";
 import { Section } from "@/client/features/settings/optic/layout";
-import type { AdminCredentialStatus } from "./adminApi";
+import { postAdminAction, type AdminCredentialStatus } from "./adminApi";
+
+const TESTABLE_KEYS = new Set([
+  "DATAFORSEO_API_KEY",
+  "TREG_API_TOKEN",
+  "HYBRIDAPI_API_KEY",
+]);
+
+function readProp(value: unknown, key: string): unknown {
+  if (typeof value !== "object" || value === null) return undefined;
+  return Reflect.get(value, key);
+}
+
+interface TestResultState {
+  ok: boolean;
+  message: string;
+  latencyMs: number;
+}
 
 function formatBadge(item: AdminCredentialStatus): {
   label: string;
@@ -49,6 +66,42 @@ export function AdminCredentialsSection({
   onClear: (key: string) => void;
 }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [testingKey, setTestingKey] = useState<string | null>(null);
+  const [testResults, setTestResults] = useState<
+    Record<string, TestResultState>
+  >({});
+
+  async function runConnectionTest(key: string) {
+    setTestingKey(key);
+    try {
+      const response: unknown = await postAdminAction({
+        action: "test_credential",
+        key,
+      });
+      const resultObj = readProp(response, "result");
+      const ok = Boolean(readProp(resultObj, "ok"));
+      const rawMessage = readProp(resultObj, "message");
+      const message =
+        typeof rawMessage === "string" ? rawMessage : "Test completed.";
+      const rawLatency = readProp(resultObj, "latencyMs");
+      const latencyMs = typeof rawLatency === "number" ? rawLatency : 0;
+      setTestResults((prev) => ({
+        ...prev,
+        [key]: { ok, message, latencyMs },
+      }));
+    } catch (error) {
+      setTestResults((prev) => ({
+        ...prev,
+        [key]: {
+          ok: false,
+          message: error instanceof Error ? error.message : "Test failed",
+          latencyMs: 0,
+        },
+      }));
+    } finally {
+      setTestingKey(null);
+    }
+  }
 
   return (
     <Section
@@ -95,6 +148,20 @@ export function AdminCredentialsSection({
                     Updated by {item.updatedBy}
                   </p>
                 )}
+                {testResults[item.key] && (
+                  <p
+                    className={`mt-1 text-xs ${
+                      testResults[item.key].ok
+                        ? "text-emerald-700 dark:text-emerald-300"
+                        : "text-destructive"
+                    }`}
+                  >
+                    {testResults[item.key].message}
+                    {testResults[item.key].latencyMs > 0
+                      ? ` (${testResults[item.key].latencyMs}ms)`
+                      : ""}
+                  </p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -130,6 +197,16 @@ export function AdminCredentialsSection({
                 >
                   Save
                 </Btn>
+                {TESTABLE_KEYS.has(item.key) && item.source !== "none" && (
+                  <Btn
+                    size="sm"
+                    variant="quiet"
+                    disabled={isPending || testingKey === item.key}
+                    onClick={() => void runConnectionTest(item.key)}
+                  >
+                    {testingKey === item.key ? "Testing..." : "Test"}
+                  </Btn>
+                )}
                 {item.source === "admin" && (
                   <Btn
                     size="sm"

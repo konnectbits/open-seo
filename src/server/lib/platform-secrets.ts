@@ -1,13 +1,19 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { db } from "@/db";
-import { platformSettings } from "@/db/schema";
 import {
   canStoreApiKeys,
   decryptApiKey,
   encryptApiKey,
 } from "@/server/lib/apiKeyEncryption";
 import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+
+async function loadPlatformDb() {
+  const [{ db }, { platformSettings }] = await Promise.all([
+    import("@/db"),
+    import("@/db/schema"),
+  ]);
+  return { db, platformSettings };
+}
 
 export const PLATFORM_SECRET_PREFIX = "secret:";
 
@@ -99,6 +105,7 @@ export function isPlatformSecretSettingKey(settingKey: string): boolean {
 
 async function readStoredSecretRow(key: ManagedPlatformSecretKey) {
   try {
+    const { db, platformSettings } = await loadPlatformDb();
     const rows = await db
       .select()
       .from(platformSettings)
@@ -139,7 +146,11 @@ export async function getPlatformSecretValue(
       }
     }
   }
-  return getOptionalEnvValue(key);
+  try {
+    return await getOptionalEnvValue(key);
+  } catch {
+    return undefined;
+  }
 }
 
 /** Encrypts and stores a platform credential in `platform_settings`. */
@@ -155,6 +166,7 @@ export async function setPlatformSecretValue(
   const nowIso = new Date().toISOString();
   const payload = JSON.stringify({ encrypted: encryptedApiKey, hint });
 
+  const { db, platformSettings } = await loadPlatformDb();
   await db
     .insert(platformSettings)
     .values({
@@ -179,6 +191,7 @@ export async function setPlatformSecretValue(
 export async function clearPlatformSecretValue(
   key: ManagedPlatformSecretKey,
 ): Promise<void> {
+  const { db, platformSettings } = await loadPlatformDb();
   await db
     .delete(platformSettings)
     .where(eq(platformSettings.key, toStorageKey(key)));
@@ -203,7 +216,9 @@ export async function listPlatformCredentialStatuses(
     canStoreApiKeys(),
     settingsRows
       ? Promise.resolve(settingsRows)
-      : db.select().from(platformSettings),
+      : loadPlatformDb().then(({ db, platformSettings }) =>
+          db.select().from(platformSettings),
+        ),
   ]);
 
   const byKey = new Map(rows.map((row) => [row.key, row]));

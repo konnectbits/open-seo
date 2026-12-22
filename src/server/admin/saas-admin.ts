@@ -25,7 +25,9 @@ import {
   MANAGED_PLATFORM_SECRET_KEYS,
   setPlatformSecretValue,
 } from "@/server/lib/platform-secrets";
+import { HYBRIDAPI_BOOTSTRAP_FEATURES } from "@/server/lib/providers/live-router";
 import { BRAND } from "@/shared/brand";
+import { testPlatformCredential } from "./credential-test";
 
 export const SAAS_ADMIN_PATH = "/api/admin/saas";
 
@@ -73,6 +75,13 @@ const adminActionSchema = z.discriminatedUnion("action", [
   z.object({
     action: z.literal("clear_credential"),
     key: z.enum(MANAGED_PLATFORM_SECRET_KEYS),
+  }),
+  z.object({
+    action: z.literal("test_credential"),
+    key: z.enum(["DATAFORSEO_API_KEY", "TREG_API_TOKEN", "HYBRIDAPI_API_KEY"]),
+  }),
+  z.object({
+    action: z.literal("apply_hybridapi_bootstrap_preset"),
   }),
 ]);
 
@@ -265,6 +274,58 @@ export async function handleSaasAdminRequest(
     case "clear_credential":
       await clearPlatformSecretValue(body.key);
       break;
+
+    case "test_credential": {
+      const result = await testPlatformCredential(body.key);
+      return Response.json({ ok: result.ok, action: body.action, result });
+    }
+
+    case "apply_hybridapi_bootstrap_preset": {
+      for (const feature of HYBRIDAPI_BOOTSTRAP_FEATURES) {
+        await db
+          .insert(providerRoutingRules)
+          .values({
+            id: crypto.randomUUID(),
+            scope: "global",
+            scopeId: "*",
+            feature,
+            primaryProvider: "hybridapi",
+            fallbackProvider: "dataforseo",
+            updatedBy: admin.userEmail,
+            updatedAt: nowIso,
+          })
+          .onConflictDoUpdate({
+            target: [
+              providerRoutingRules.scope,
+              providerRoutingRules.scopeId,
+              providerRoutingRules.feature,
+            ],
+            set: {
+              primaryProvider: "hybridapi",
+              fallbackProvider: "dataforseo",
+              updatedBy: admin.userEmail,
+              updatedAt: nowIso,
+            },
+          });
+      }
+      await db
+        .insert(platformSettings)
+        .values({
+          key: "client_hybridapi_enabled",
+          valueJson: JSON.stringify(true),
+          updatedBy: admin.userEmail,
+          updatedAt: nowIso,
+        })
+        .onConflictDoUpdate({
+          target: platformSettings.key,
+          set: {
+            valueJson: JSON.stringify(true),
+            updatedBy: admin.userEmail,
+            updatedAt: nowIso,
+          },
+        });
+      break;
+    }
   }
 
   return Response.json({ ok: true, action: body.action });

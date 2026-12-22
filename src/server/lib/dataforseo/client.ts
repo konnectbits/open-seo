@@ -15,7 +15,7 @@ import {
   postGoogleReviewsTask,
   postMyBusinessUpdatesTask,
 } from "@/server/lib/dataforseo/business";
-import {
+import type {
   fetchBacklinksHistory,
   fetchBacklinksRows,
   fetchBacklinksSummary,
@@ -23,14 +23,14 @@ import {
   fetchReferringDomains,
 } from "@/server/lib/dataforseo/backlinks";
 import {
-  fetchDomainRankOverview,
-  fetchKeywordIdeas,
-  fetchKeywordOverview,
+  type fetchDomainRankOverview,
+  type fetchKeywordIdeas,
+  type fetchKeywordOverview,
   fetchKeywordSuggestions,
-  fetchRankedKeywords,
-  fetchRelatedKeywords,
-  fetchRelevantPages,
-  fetchSerpCompetitors,
+  type fetchRankedKeywords,
+  type fetchRelatedKeywords,
+  type fetchRelevantPages,
+  type fetchSerpCompetitors,
 } from "@/server/lib/dataforseo/labs";
 import {
   fetchAdsKeywordIdeas,
@@ -53,6 +53,12 @@ import {
   postAiTrackingTasks,
 } from "@/server/lib/dataforseo/ai-tracking";
 import { inDataforseoSlot } from "@/server/lib/dataforseo/request-slots";
+import { executeLiveRoutedFeature } from "@/server/lib/providers/live-router";
+import type {
+  ProviderExecutionResult,
+  SeoDataProvider,
+  SeoFeature,
+} from "@/server/lib/providers/types";
 
 /**
  * Wraps a section fetcher with billing metering. Each entry on the client is
@@ -84,6 +90,43 @@ function meter<I, T>(
       [
         {
           execute: () => inDataforseoSlot(() => fetcher(input)),
+          estimatedUsd: estimateRawUsd(input),
+        },
+      ],
+    );
+    if (result.status === "rejected") throw result.reason;
+    return result.value;
+  };
+}
+
+function meterRouted<I, T>(
+  customer: BillingCustomerContext,
+  feature: SeoFeature,
+  run: (
+    provider: SeoDataProvider,
+    input: I,
+  ) => Promise<ProviderExecutionResult<T>>,
+  estimateRawUsd: (input: I) => number,
+  defaultFeature: CreditFeature,
+): (input: I & { creditFeature?: CreditFeature }) => Promise<T> {
+  return async function meterRoutedCall(input) {
+    const [result] = await meterProviderCalls(
+      {
+        customer,
+        provider: "dataforseo",
+        creditFeature: input.creditFeature ?? defaultFeature,
+      },
+      [
+        {
+          execute: () =>
+            inDataforseoSlot(() =>
+              executeLiveRoutedFeature({
+                feature,
+                organizationId: customer.organizationId,
+                params: input,
+                run: (provider) => run(provider, input),
+              }),
+            ),
           estimatedUsd: estimateRawUsd(input),
         },
       ],
@@ -130,41 +173,53 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       ),
     },
     backlinks: {
-      summary: meter(
+      summary: meterRouted(
         customer,
-        fetchBacklinksSummary,
+        "backlinks_summary",
+        (provider, input: Parameters<typeof fetchBacklinksSummary>[0]) =>
+          provider.backlinksSummary(input),
         dataforseoPricing.backlinks.summary,
         "backlinks",
       ),
-      rows: meter(
+      rows: meterRouted(
         customer,
-        fetchBacklinksRows,
+        "backlinks_list",
+        (provider, input: Parameters<typeof fetchBacklinksRows>[0]) =>
+          provider.backlinksList(input),
         dataforseoPricing.backlinks.rows,
         "backlinks",
       ),
-      referringDomains: meter(
+      referringDomains: meterRouted(
         customer,
-        fetchReferringDomains,
+        "backlinks_referring_domains",
+        (provider, input: Parameters<typeof fetchReferringDomains>[0]) =>
+          provider.backlinksReferringDomains(input),
         dataforseoPricing.backlinks.referringDomains,
         "backlinks",
       ),
-      domainPages: meter(
+      domainPages: meterRouted(
         customer,
-        fetchDomainPagesSummary,
+        "backlinks_top_pages",
+        (provider, input: Parameters<typeof fetchDomainPagesSummary>[0]) =>
+          provider.backlinksTopPages(input),
         dataforseoPricing.backlinks.domainPages,
         "backlinks",
       ),
-      history: meter(
+      history: meterRouted(
         customer,
-        fetchBacklinksHistory,
+        "backlinks_history",
+        (provider, input: Parameters<typeof fetchBacklinksHistory>[0]) =>
+          provider.backlinksHistory(input),
         dataforseoPricing.backlinks.history,
         "backlinks",
       ),
     },
     keywords: {
-      related: meter(
+      related: meterRouted(
         customer,
-        fetchRelatedKeywords,
+        "keyword_related",
+        (provider, input: Parameters<typeof fetchRelatedKeywords>[0]) =>
+          provider.relatedKeywords(input),
         dataforseoPricing.keywords.related,
         "keyword_research",
       ),
@@ -174,9 +229,11 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
         dataforseoPricing.keywords.suggestions,
         "keyword_research",
       ),
-      ideas: meter(
+      ideas: meterRouted(
         customer,
-        fetchKeywordIdeas,
+        "keyword_ideas",
+        (provider, input: Parameters<typeof fetchKeywordIdeas>[0]) =>
+          provider.keywordIdeas(input),
         dataforseoPricing.keywords.ideas,
         "keyword_research",
       ),
@@ -195,21 +252,27 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       ),
     },
     domain: {
-      rankOverview: meter(
+      rankOverview: meterRouted(
         customer,
-        fetchDomainRankOverview,
+        "domain_overview",
+        (provider, input: Parameters<typeof fetchDomainRankOverview>[0]) =>
+          provider.domainOverview(input),
         dataforseoPricing.domain.rankOverview,
         "domain_overview",
       ),
-      rankedKeywords: meter(
+      rankedKeywords: meterRouted(
         customer,
-        fetchRankedKeywords,
+        "domain_ranked_keywords",
+        (provider, input: Parameters<typeof fetchRankedKeywords>[0]) =>
+          provider.domainRankedKeywords(input),
         dataforseoPricing.domain.rankedKeywords,
         "domain_overview",
       ),
-      relevantPages: meter(
+      relevantPages: meterRouted(
         customer,
-        fetchRelevantPages,
+        "domain_relevant_pages",
+        (provider, input: Parameters<typeof fetchRelevantPages>[0]) =>
+          provider.domainRelevantPages(input),
         dataforseoPricing.domain.relevantPages,
         "domain_overview",
       ),
@@ -297,15 +360,19 @@ export function createDataforseoClient(customer: BillingCustomerContext) {
       // Callers (e.g. the keyword-metrics MCP tool) can attribute the spend to
       // their own feature by passing `creditFeature` in the input; defaults to
       // rank_tracking when omitted.
-      keywordOverview: meter(
+      keywordOverview: meterRouted(
         customer,
-        fetchKeywordOverview,
+        "keyword_metrics",
+        (provider, input: Parameters<typeof fetchKeywordOverview>[0]) =>
+          provider.keywordOverview(input),
         dataforseoPricing.labs.keywordOverview,
         "rank_tracking",
       ),
-      serpCompetitors: meter(
+      serpCompetitors: meterRouted(
         customer,
-        fetchSerpCompetitors,
+        "serp_competitors",
+        (provider, input: Parameters<typeof fetchSerpCompetitors>[0]) =>
+          provider.serpCompetitors(input),
         dataforseoPricing.labs.serpCompetitors,
         "keyword_research",
       ),

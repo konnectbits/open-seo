@@ -114,9 +114,10 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     if (tregKey) {
       return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
     }
-    await getRequiredEnvValue("DATAFORSEO_API_KEY");
   }
-  return withHeader("Authorization", `Basic ${apiKey}`);
+  const resolvedKey =
+    apiKey ?? (await getRequiredEnvValue("DATAFORSEO_API_KEY"));
+  return withHeader("Authorization", `Basic ${resolvedKey}`);
 }
 
 /** A fetch that reaches Context.dev authenticated, or null without a key. */
@@ -166,4 +167,10 @@ export async function hasProviderAccess(
 
 export function hasDataforseoAccess(): Promise<boolean> {
   return hasProviderAccess("dataforseo");
+}
+
+/** Whether any SEO data provider (DataForSEO, treg, or HybridAPI) is configured. */
+export async function hasAnySeoProviderAccess(): Promise<boolean> {
+  if (await hasDataforseoAccess()) return true;
+  return Boolean(await getPlatformSecretValue("HYBRIDAPI_API_KEY"));
 }
