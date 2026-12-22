@@ -2,6 +2,11 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 import { resolveUserContextFromHeaders } from "@/middleware/ensure-user/resolve";
 import { getAccessibleProject } from "@/server/features/projects/services/projects";
+import {
+  isComplianceSurfaceAllowed,
+  isPlatformAdminEmail,
+} from "@/server/lib/compliance";
+import { isHostedServerAuthMode } from "@/server/lib/runtime-env";
 import { aiBrandLabel } from "@/shared/ai-visibility";
 import type { AiExportInput } from "@/types/schemas/ai-visibility";
 import { loadAiFullAnswers } from "./aiVisibilityResults";
@@ -109,6 +114,19 @@ export async function handleAiVisibilityDownload(
   }
   const project = await getAccessibleProject(auth, projectId.data);
   if (!project) return new Response("Not found", { status: 404 });
+  if (await isHostedServerAuthMode()) {
+    const isAdmin = await isPlatformAdminEmail(auth.userEmail);
+    if (
+      !isComplianceSurfaceAllowed("raw_exports", { isPlatformAdmin: isAdmin })
+    ) {
+      return new Response(
+        "Raw data exports are disabled pending provider approval",
+        {
+          status: 403,
+        },
+      );
+    }
+  }
   const id = z.string().uuid().safeParse(url.searchParams.get("exportId"));
   if (!id.success) return new Response("Not found", { status: 404 });
   const object = await env.R2.get(

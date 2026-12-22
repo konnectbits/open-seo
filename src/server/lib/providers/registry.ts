@@ -1,5 +1,17 @@
+import { getOptionalEnvValue } from "@/server/lib/runtime-env";
 import { dataforseoProvider } from "./dataforseo-provider";
-import type { SeoDataProvider, SeoProviderId } from "./types";
+import { createHybridApiProviderFromEnv } from "./hybridapi-provider";
+import {
+  executeWithProviderFailover,
+  resolveProviderRoute,
+  type ProviderRoutingRule,
+  type ResolveProviderRouteInput,
+} from "./router";
+import type {
+  ProviderExecutionResult,
+  SeoDataProvider,
+  SeoProviderId,
+} from "./types";
 
 const providers: Partial<Record<SeoProviderId, SeoDataProvider>> = {
   dataforseo: dataforseoProvider,
@@ -15,4 +27,38 @@ export function getSeoDataProvider(id: SeoProviderId): SeoDataProvider {
 
 export function registerSeoDataProvider(provider: SeoDataProvider): void {
   providers[provider.id] = provider;
+}
+
+/**
+ * Loads platform-configured SEO data providers from environment secrets
+ * (`HYBRIDAPI_API_KEY` + optional `HYBRIDAPI_BASE_URL`). Platform keys only; no BYOK.
+ */
+export async function getConfiguredSeoProviders(): Promise<
+  Partial<Record<SeoProviderId, SeoDataProvider>>
+> {
+  const result: Partial<Record<SeoProviderId, SeoDataProvider>> = {
+    ...providers,
+  };
+  if (!result.hybridapi) {
+    const apiKey = await getOptionalEnvValue("HYBRIDAPI_API_KEY");
+    if (apiKey?.trim()) {
+      const baseUrl = await getOptionalEnvValue("HYBRIDAPI_BASE_URL");
+      result.hybridapi = createHybridApiProviderFromEnv(
+        apiKey.trim(),
+        baseUrl?.trim() || undefined,
+      );
+    }
+  }
+  return result;
+}
+
+export async function runRoutedSeoFeature<T>(
+  input: Omit<ResolveProviderRouteInput, "providers"> & {
+    rules?: readonly ProviderRoutingRule[];
+    run: (provider: SeoDataProvider) => Promise<ProviderExecutionResult<T>>;
+  },
+): Promise<ProviderExecutionResult<T>> {
+  const configured = await getConfiguredSeoProviders();
+  const route = resolveProviderRoute({ ...input, providers: configured });
+  return executeWithProviderFailover({ route, run: input.run });
 }

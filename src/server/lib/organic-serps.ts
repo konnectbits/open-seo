@@ -23,7 +23,7 @@ import type {
 } from "./dataforseo/serp";
 import { DataforseoChargedTaskError } from "./dataforseo/envelope";
 import { AppError } from "./errors";
-import { getSeoDataProvider } from "./providers/registry";
+import { runRoutedSeoFeature } from "./providers/registry";
 import { chooseSerpProvider, type SerpProvider } from "./serp-provider";
 import { supportsCloroSerp } from "./serp-results";
 
@@ -48,7 +48,14 @@ interface OrganicSerps {
 
 const providers = {
   dataforseo: {
-    live: (query) => getSeoDataProvider("dataforseo").organicSerp(query),
+    live: (query) =>
+      runRoutedSeoFeature({
+        feature: "organic_serp",
+        organizationId: "default",
+        pinnedProvider: "dataforseo",
+        params: query,
+        run: (provider) => provider.organicSerp(query),
+      }),
     liveRetries: 3,
     keywords: (customer, queries, onBilled) =>
       createDataforseoClient(customer).serp.taskPostBatch(queries, onBilled),

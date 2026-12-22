@@ -90,4 +90,6 @@ export const {
   projectEmbeds,
   everyAppTransfers,
   everyAppTransferUsers,
+  providerRoutingRules,
+  platformSettings,
 } = schema;
