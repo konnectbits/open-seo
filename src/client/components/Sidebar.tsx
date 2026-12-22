@@ -251,6 +251,18 @@ function AccountFooter({ ready }: { ready: boolean }) {
     ...organizationContextQueryOptions(),
     enabled: Boolean(email) && !everyApp,
   });
+  const adminMeQuery = useQuery({
+    queryKey: ["admin", "me"],
+    queryFn: async () => {
+      const res = await fetch("/api/admin/me", { credentials: "include" });
+      if (!res.ok) return { isAdmin: false };
+      const json: { isAdmin?: boolean } = await res.json();
+      return { isAdmin: Boolean(json.isAdmin) };
+    },
+    enabled: Boolean(email) && !everyApp,
+    staleTime: 5 * 60_000,
+  });
+  const isPlatformAdmin = adminMeQuery.data?.isAdmin === true;
   const organizations = everyApp
     ? []
     : (orgContextQuery.data?.organizations ?? []);
@@ -279,6 +291,13 @@ function AccountFooter({ ready }: { ready: boolean }) {
           label="Help & Community"
           linkProps={{ to: "/support" }}
         />
+        {isPlatformAdmin ? (
+          <SidebarNavLink
+            icon={GearSixIcon}
+            label="Platform Admin"
+            linkProps={{ to: "/admin" }}
+          />
+        ) : null}
         {everyApp ? (
           <SidebarNavLink
             icon={GearSixIcon}

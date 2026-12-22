@@ -17,7 +17,47 @@ import { AdminCredentialsSection } from "./AdminCredentialsSection";
 import { AdminLandingSection } from "./AdminLandingSection";
 import { AdminPlansSection } from "./AdminPlansSection";
 import { AdminRoutingSection } from "./AdminRoutingSection";
+import { AdminUsersSection } from "./AdminUsersSection";
 import { AdminWalletsSection } from "./AdminWalletsSection";
+
+function readAdminFlags(
+  data: Awaited<ReturnType<typeof fetchAdminOverview>> | undefined,
+) {
+  const settings = data?.settings ?? [];
+  const defaults = data?.defaults;
+  return {
+    mcpEnabled: readSettingBoolean(
+      settings,
+      "client_mcp_enabled",
+      defaults?.compliance.clientMcpEnabled ?? false,
+    ),
+    rawExportsEnabled: readSettingBoolean(
+      settings,
+      "client_raw_exports_enabled",
+      defaults?.compliance.clientRawExportsEnabled ?? false,
+    ),
+    hybridApiEnabled: readSettingBoolean(
+      settings,
+      "client_hybridapi_enabled",
+      defaults?.compliance.clientHybridApiEnabled ?? false,
+    ),
+    socialApisEnabled: readSettingBoolean(
+      settings,
+      "client_social_apis_enabled",
+      defaults?.compliance.clientSocialApisEnabled ?? false,
+    ),
+    dailyCap: readSettingNumber(
+      settings,
+      "platform_daily_spend_cap_usd",
+      defaults?.dailySpendCapUsd ?? 50,
+    ),
+    monthlyCap: readSettingNumber(
+      settings,
+      "platform_monthly_spend_cap_usd",
+      defaults?.monthlySpendCapUsd ?? 500,
+    ),
+  };
+}
 
 export function PlatformAdminConsole() {
   const queryClient = useQueryClient();
@@ -49,7 +89,7 @@ export function PlatformAdminConsole() {
           }
         >
           {isForbidden
-            ? "Add your account email to PLATFORM_ADMIN_EMAILS to manage organizations, routing rules, compliance kill-switches, and spend caps."
+            ? "You do not have permission to access the Platform Admin console."
             : overview.error.message}
         </SectionMessage>
       </WorkspacePage>
@@ -57,37 +97,14 @@ export function PlatformAdminConsole() {
   }
 
   const data = overview.data;
-  const settings = data?.settings ?? [];
-  const mcpEnabled = readSettingBoolean(
-    settings,
-    "client_mcp_enabled",
-    data?.defaults.compliance.clientMcpEnabled ?? false,
-  );
-  const rawExportsEnabled = readSettingBoolean(
-    settings,
-    "client_raw_exports_enabled",
-    data?.defaults.compliance.clientRawExportsEnabled ?? false,
-  );
-  const hybridApiEnabled = readSettingBoolean(
-    settings,
-    "client_hybridapi_enabled",
-    data?.defaults.compliance.clientHybridApiEnabled ?? false,
-  );
-  const socialApisEnabled = readSettingBoolean(
-    settings,
-    "client_social_apis_enabled",
-    data?.defaults.compliance.clientSocialApisEnabled ?? false,
-  );
-  const dailyCap = readSettingNumber(
-    settings,
-    "platform_daily_spend_cap_usd",
-    data?.defaults.dailySpendCapUsd ?? 50,
-  );
-  const monthlyCap = readSettingNumber(
-    settings,
-    "platform_monthly_spend_cap_usd",
-    data?.defaults.monthlySpendCapUsd ?? 500,
-  );
+  const {
+    mcpEnabled,
+    rawExportsEnabled,
+    hybridApiEnabled,
+    socialApisEnabled,
+    dailyCap,
+    monthlyCap,
+  } = readAdminFlags(data);
 
   return (
     <WorkspacePage
@@ -301,6 +318,18 @@ export function PlatformAdminConsole() {
         onSaveRule={(payload) => action.mutate(payload)}
         onApplyHybridBootstrap={() =>
           action.mutate({ action: "apply_hybridapi_bootstrap_preset" })
+        }
+      />
+
+      <AdminUsersSection
+        users={data?.users ?? []}
+        plans={data?.catalog.plans ?? []}
+        isPending={action.isPending}
+        onVerifyEmail={(userId) =>
+          action.mutate({ action: "verify_user_email", userId })
+        }
+        onAssignPlan={(organizationId, planId) =>
+          action.mutate({ action: "assign_org_plan", organizationId, planId })
         }
       />
 

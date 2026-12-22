@@ -41,6 +41,10 @@ import {
   SAAS_ADMIN_PATH,
 } from "@/server/admin/saas-admin";
 import {
+  ADMIN_ME_PATH,
+  handleAdminMeRequest,
+} from "@/server/admin/saas-admin-users";
+import {
   handleSocialApiRequest,
   SOCIAL_API_PATH,
 } from "@/server/features/social/hybrid-social";
@@ -198,6 +202,10 @@ async function handleAppRequest(
 
   if (isHostedAuthMode(authMode) && pathname === SAAS_ADMIN_PATH) {
     return handleSaasAdminRequest(publicRequest);
+  }
+
+  if (isHostedAuthMode(authMode) && pathname === ADMIN_ME_PATH) {
+    return handleAdminMeRequest(publicRequest);
   }
 
   if (pathname === BILLING_PLANS_API_PATH) {

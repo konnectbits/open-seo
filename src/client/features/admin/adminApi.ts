@@ -43,6 +43,22 @@ export interface AdminCredentialStatus {
   updatedBy: string | null;
 }
 
+export interface AdminUserOrgMembership {
+  organizationId: string;
+  organizationName: string;
+  role: string;
+  planId: string;
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: string;
+  organizations: AdminUserOrgMembership[];
+}
+
 export interface AdminOverviewResponse {
   defaults: {
     compliance: {
@@ -58,6 +74,7 @@ export interface AdminOverviewResponse {
   credentials: AdminCredentialStatus[];
   catalog: NairaPlanCatalog;
   landingContent: LandingContent;
+  users: AdminUserRecord[];
   wallets: AdminWallet[];
   subscriptions: AdminSubscription[];
   rules: AdminRoutingRule[];

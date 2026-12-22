@@ -39,6 +39,11 @@ import { HYBRIDAPI_BOOTSTRAP_FEATURES } from "@/server/lib/providers/live-router
 import { assertSameOriginPost } from "@/server/lib/security-guards";
 import { BRAND } from "@/shared/brand";
 import { testPlatformCredential } from "./credential-test";
+import {
+  assignOrgPlanByAdmin,
+  listAdminUsers,
+  verifyAdminUserEmail,
+} from "./saas-admin-users";
 
 export const SAAS_ADMIN_PATH = "/api/admin/saas";
 
@@ -103,6 +108,15 @@ const adminActionSchema = z.discriminatedUnion("action", [
     action: z.literal("save_landing_content"),
     content: landingContentSchema,
   }),
+  z.object({
+    action: z.literal("verify_user_email"),
+    userId: z.string().min(1),
+  }),
+  z.object({
+    action: z.literal("assign_org_plan"),
+    organizationId: z.string().min(1),
+    planId: z.string().min(1),
+  }),
 ]);
 
 async function requireAdmin(request: Request) {
@@ -132,11 +146,12 @@ export async function handleSaasAdminRequest(
     const settings = allSettings.filter(
       (row) => !isPlatformSecretSettingKey(row.key),
     );
-    const [{ canStoreSecrets, credentials }, catalog, landingContent] =
+    const [{ canStoreSecrets, credentials }, catalog, landingContent, users] =
       await Promise.all([
         listPlatformCredentialStatuses(allSettings),
         getLiveNairaCatalog(),
         getLiveLandingContent(),
+        listAdminUsers(),
       ]);
 
     return Response.json({
@@ -150,6 +165,7 @@ export async function handleSaasAdminRequest(
       credentials,
       catalog,
       landingContent,
+      users,
       wallets,
       subscriptions,
       rules,
@@ -363,6 +379,20 @@ export async function handleSaasAdminRequest(
 
     case "save_landing_content": {
       await saveLiveLandingContent(body.content, admin.userEmail);
+      break;
+    }
+
+    case "verify_user_email": {
+      await verifyAdminUserEmail(body.userId);
+      break;
+    }
+
+    case "assign_org_plan": {
+      await assignOrgPlanByAdmin(
+        body.organizationId,
+        body.planId,
+        admin.userEmail,
+      );
       break;
     }
   }
