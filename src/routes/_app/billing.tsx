@@ -26,6 +26,7 @@ import { BillingRow } from "@/client/features/billing/BillingRow";
 import { ChangePlanButton } from "@/client/features/billing/PlanChange";
 import { BillingTabs } from "@/client/features/billing/BillingTabs";
 import { CreditsCard } from "@/client/features/billing/CreditsCard";
+import { NairaPlansSection } from "@/client/features/billing/NairaPlansSection";
 import { parseTopUpAmount } from "@/client/features/billing/HostedBillingContentUtils";
 import { billingUsageQueryOptions } from "@/client/features/billing/useBillingUsage";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
@@ -316,6 +317,11 @@ function BillingPage() {
               )}
             </Section>
           ) : null}
+
+          <NairaPlansSection
+            currentPlanId={isFreePlan ? "free" : "starter"}
+            canManageBilling={canManageBilling}
+          />
         </>
       )}
 

@@ -1,0 +1,267 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { BitSeoBrandMark } from "@/client/components/BitSeoBrandMark";
+import { Btn, Panel, SectionMessage, Switch } from "@/client/components/optic";
+import {
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
+import {
+  ADMIN_QUERY_KEY,
+  fetchAdminOverview,
+  postAdminAction,
+  readSettingBoolean,
+  readSettingNumber,
+} from "./adminApi";
+import { AdminRoutingSection } from "./AdminRoutingSection";
+import { AdminWalletsSection } from "./AdminWalletsSection";
+
+export function PlatformAdminConsole() {
+  const queryClient = useQueryClient();
+  const [dailyCapInput, setDailyCapInput] = useState("");
+  const [monthlyCapInput, setMonthlyCapInput] = useState("");
+
+  const overview = useQuery({
+    queryKey: ADMIN_QUERY_KEY,
+    queryFn: fetchAdminOverview,
+    retry: false,
+  });
+
+  const action = useMutation({
+    mutationFn: postAdminAction,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ADMIN_QUERY_KEY });
+    },
+  });
+
+  if (overview.isError) {
+    const isForbidden = overview.error.message === "FORBIDDEN";
+    return (
+      <WorkspacePage title="Platform Admin">
+        <SectionMessage
+          title={
+            isForbidden
+              ? "Platform administrator access required"
+              : "Could not load platform controls"
+          }
+        >
+          {isForbidden
+            ? "Add your account email to PLATFORM_ADMIN_EMAILS to manage organizations, routing rules, compliance kill-switches, and spend caps."
+            : overview.error.message}
+        </SectionMessage>
+      </WorkspacePage>
+    );
+  }
+
+  const data = overview.data;
+  const settings = data?.settings ?? [];
+  const mcpEnabled = readSettingBoolean(
+    settings,
+    "client_mcp_enabled",
+    data?.defaults.compliance.clientMcpEnabled ?? false,
+  );
+  const rawExportsEnabled = readSettingBoolean(
+    settings,
+    "client_raw_exports_enabled",
+    data?.defaults.compliance.clientRawExportsEnabled ?? false,
+  );
+  const hybridApiEnabled = readSettingBoolean(
+    settings,
+    "client_hybridapi_enabled",
+    data?.defaults.compliance.clientHybridApiEnabled ?? false,
+  );
+  const dailyCap = readSettingNumber(
+    settings,
+    "platform_daily_spend_cap_usd",
+    data?.defaults.dailySpendCapUsd ?? 50,
+  );
+  const monthlyCap = readSettingNumber(
+    settings,
+    "platform_monthly_spend_cap_usd",
+    data?.defaults.monthlySpendCapUsd ?? 500,
+  );
+
+  return (
+    <WorkspacePage
+      title="Platform Admin"
+      description="Organizations, credits, provider routing, compliance switches, and hard spend caps."
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-border/70 pb-4">
+        <BitSeoBrandMark subtitle="Operator Console" />
+        <div className="flex flex-wrap gap-6 text-xs tabular-nums">
+          <div>
+            <div className="text-muted-foreground">Client Orgs</div>
+            <div className="text-base font-semibold text-foreground">
+              {data?.wallets.length ?? 0}
+            </div>
+          </div>
+          <div>
+            <div className="text-muted-foreground">Routing Rules</div>
+            <div className="text-base font-semibold text-foreground">
+              {data?.rules.length ?? 0}
+            </div>
+          </div>
+          <div>
+            <div className="text-muted-foreground">Daily / Monthly Cap</div>
+            <div className="text-base font-semibold text-foreground">
+              ${dailyCap} / ${monthlyCap}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <Section
+        title="Compliance Kill-Switches"
+        description="Keep client MCP, raw exports, and HybridAPI OFF until written permission is confirmed by DataForSEO and HybridAPI."
+      >
+        <Panel className="divide-y divide-border/60">
+          {[
+            {
+              key: "client_hybridapi_enabled",
+              label: "Client HybridAPI Routing",
+              detail:
+                "Routes non-admin client traffic to HybridAPI where configured.",
+              checked: hybridApiEnabled,
+            },
+            {
+              key: "client_mcp_enabled",
+              label: "Client Hosted MCP (/mcp)",
+              detail:
+                "Requires written DataForSEO agreement before enabling for paying clients.",
+              checked: mcpEnabled,
+            },
+            {
+              key: "client_raw_exports_enabled",
+              label: "Client Raw / Bulk Data Exports",
+              detail:
+                "Controls CSV/JSON dataset exports across AI Visibility and saved tables.",
+              checked: rawExportsEnabled,
+            },
+          ].map((item) => (
+            <div
+              key={item.key}
+              className="flex items-center justify-between gap-4 p-4"
+            >
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-foreground">
+                    {item.label}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      item.checked
+                        ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                        : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                    }`}
+                  >
+                    {item.checked ? "LIVE" : "GATED OFF"}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {item.detail}
+                </p>
+              </div>
+              <Switch
+                checked={item.checked}
+                disabled={action.isPending}
+                onCheckedChange={(next) =>
+                  action.mutate({
+                    action: "update_setting",
+                    key: item.key,
+                    value: next,
+                  })
+                }
+              />
+            </div>
+          ))}
+        </Panel>
+      </Section>
+
+      <Section
+        title="Hard Platform Spend Caps (USD)"
+        description="Circuit breaker checked before every paid provider call."
+      >
+        <Panel className="flex flex-wrap items-end gap-4 p-4 tabular-nums">
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">
+              Daily cap (current: ${dailyCap})
+            </span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              placeholder={String(dailyCap)}
+              value={dailyCapInput}
+              onChange={(e) => setDailyCapInput(e.target.value)}
+              className="h-8 w-36 rounded-md border border-border bg-background px-2.5 text-sm text-foreground"
+            />
+          </label>
+          <Btn
+            size="sm"
+            variant="secondary"
+            disabled={!dailyCapInput || action.isPending}
+            onClick={() => {
+              const num = Number(dailyCapInput);
+              if (Number.isFinite(num) && num >= 0) {
+                action.mutate({
+                  action: "update_setting",
+                  key: "platform_daily_spend_cap_usd",
+                  value: num,
+                });
+                setDailyCapInput("");
+              }
+            }}
+          >
+            Update Daily Cap
+          </Btn>
+
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">
+              Monthly cap (current: ${monthlyCap})
+            </span>
+            <input
+              type="number"
+              min="1"
+              step="1"
+              placeholder={String(monthlyCap)}
+              value={monthlyCapInput}
+              onChange={(e) => setMonthlyCapInput(e.target.value)}
+              className="h-8 w-36 rounded-md border border-border bg-background px-2.5 text-sm text-foreground"
+            />
+          </label>
+          <Btn
+            size="sm"
+            variant="secondary"
+            disabled={!monthlyCapInput || action.isPending}
+            onClick={() => {
+              const num = Number(monthlyCapInput);
+              if (Number.isFinite(num) && num >= 0) {
+                action.mutate({
+                  action: "update_setting",
+                  key: "platform_monthly_spend_cap_usd",
+                  value: num,
+                });
+                setMonthlyCapInput("");
+              }
+            }}
+          >
+            Update Monthly Cap
+          </Btn>
+        </Panel>
+      </Section>
+
+      <AdminRoutingSection
+        rules={data?.rules ?? []}
+        isPending={action.isPending}
+        onSaveRule={(payload) => action.mutate(payload)}
+      />
+
+      <AdminWalletsSection
+        wallets={data?.wallets ?? []}
+        subscriptions={data?.subscriptions ?? []}
+        isPending={action.isPending}
+        onAction={(payload) => action.mutate(payload)}
+      />
+    </WorkspacePage>
+  );
+}
